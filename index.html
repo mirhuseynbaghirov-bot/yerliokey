@@ -60,6 +60,24 @@ small{display:block;font-weight:400;font-size:12px;opacity:.75}h3{font:800 20px 
 .srv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.srv button{background:#ffffff12;color:var(--ivory);border:1px solid #fff3;box-shadow:none;padding:12px 2px;border-radius:18px;font-size:14px}
 .srv button.on{border:2px solid var(--gold);background:#e9b44c33}.srv em{display:block;font-size:28px;font-style:normal}
 .dots{color:#ffd97e;font-size:16px;letter-spacing:3px}summary{cursor:pointer;font-weight:700}
+</style><style>
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:160px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20400%20130%27%3E%3Cg%20fill%3D%27%23e9b44c%27%20fill-opacity%3D%27.22%27%3E%3Cpath%20d%3D%27M60%20130C42%2086%2056%2046%2086%2014c-6%2036%2024%2056%2014%20116zM102%20130C92%2092%20108%2064%20132%2046c-6%2028%2016%2044%208%2084zM30%20130c-10-28-2-52%2020-72-6%2026%2010%2040%206%2072z%27/%3E%3Cpath%20d%3D%27M280%20130V42h8V32h8v10h8V32h8v10h12c14%206%2020%2022%2012%2034l-6%204v50z%27/%3E%3Cpath%20d%3D%27M0%20130v-18h12v-8h10v8h12v-8h10v8h120v-8h10v8h12v-8h10v8h30v-14h24v14h30v-8h10v8h60v-8h10v8h40v18z%27/%3E%3C/g%3E%3C/svg%3E") bottom center/cover no-repeat;pointer-events:none;z-index:-1}
+body::before{height:18px;background-size:18px;animation:rug 6s linear infinite}
+h2{font-size:21px;color:#ffd97e}
+.board{position:relative;min-height:390px;border-width:10px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23f6eed8%27%20stroke-opacity%3D%27.16%27%20stroke-width%3D%272.5%27%3E%3Cpath%20d%3D%27M50%2092C22%2092%2018%2058%2040%2042c14-10%2022-20%2018-34%2022%2014%2030%2034%2024%2056-4%2018-16%2028-32%2028z%27/%3E%3Cpath%20d%3D%27M50%2078c-14%200-17-18-4-28%208-6%2013-10%2015-18%209%2020%206%2046-11%2046z%27/%3E%3Ccircle%20cx%3D%2749%27%20cy%3D%2765%27%20r%3D%275%27/%3E%3C/g%3E%3C/svg%3E") center/170px no-repeat padding-box,radial-gradient(#1f9a7f,#07382f) padding-box,var(--rug) border-box;background-size:170px,auto,20px}
+.board::before,.board::after{content:"";position:absolute;top:8px;left:10px;width:38px;height:48px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2040%2050%27%3E%3Cellipse%20cx%3D%2720%27%20cy%3D%2744%27%20rx%3D%2718%27%20ry%3D%275%27%20fill%3D%27%23f6eed8%27%20stroke%3D%27%23b3243b%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M9%208h22c0%209-7%2011-6%2017%201%204%206%206%205%2011-1%205-6%207-10%207s-9-2-10-7c-1-5%204-7%205-11%201-6-6-8-6-17z%27%20fill%3D%27%23a8340f%27%20stroke%3D%27%23fff%27%20stroke-opacity%3D%27.8%27%20stroke-width%3D%271.5%27/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 5px 4px #0008)}
+.board::after{left:auto;right:10px}
+.seat{background:none;border:0;box-shadow:none}.seat span{font-size:13px;margin-top:4px}.seat span::before{content:none}
+.av{width:52px;height:52px;margin:auto;border-radius:50%;display:grid;place-items:center;font:800 24px 'Noto Serif Display',serif;color:#2b1c00;background:linear-gradient(#ffe29a,#d9941f);border:3px solid #fff6dc;box-shadow:0 6px 12px #0009}
+.av.empty{background:#0004;color:#ffd97e;border:2px dashed #ffd97e;animation:wait 1.8s ease-in-out infinite}
+.turn .av{animation:glow 1.2s ease-in-out infinite}.turn{box-shadow:none}.wait .pile{display:none}
+.mix{display:flex;gap:5px;justify-content:center;margin-bottom:14px}.mix i{width:22px;height:32px;border-radius:5px;background:linear-gradient(#fffaf0,#e3cf9c);box-shadow:0 3px 0 #b3995f;animation:mix 1.2s ease-in-out infinite}
+.mix i:nth-child(2){animation-delay:.15s}.mix i:nth-child(3){animation-delay:.3s}.mix i:nth-child(4){animation-delay:.45s}
+#inv{font-size:14px;padding:9px 14px}
+@keyframes rug{to{background-position:180px 0}}
+@keyframes wait{50%{transform:scale(1.12);box-shadow:0 0 0 9px #ffd97e22}}
+@keyframes glow{50%{box-shadow:0 0 0 10px #ffd97e33,0 0 26px #ffd97e}}
+@keyframes mix{50%{transform:translateY(-14px) rotate(14deg)}}
 </style></head><body><main id="app"></main><div id="msg" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -117,15 +135,16 @@ function table(){
  const r=room,s=r.players.indexOf(me.id),on=r.status==='playing',mine=on&&r.turn===s,prev=r.discards[(s+3)%4].at(-1);
  fx(r,mine);
  const seat=(o,pos)=>{const i=(s+o)%4,last=r.discards[i].at(-1);
-  return `<div class="seat ${pos} ${on&&r.turn===i?'turn':''}"><span>${esc(r.names[i]||'Boş yer')}</span><div class="pile" ${o===0?'id="pile"':o===3?'id="take"':''}>${last!=null?tile(last,'tabindex="-1"'):''}</div></div>`};
+  return `<div class="seat ${pos} ${on&&r.turn===i?'turn':''}"><div class="av ${r.names[i]?'':'empty'}">${r.names[i]?esc([...r.names[i]][0].toUpperCase()):'+'}</div><span>${esc(r.names[i]||'Boş yer')}</span><div class="pile" ${o===0?'id="pile"':o===3?'id="take"':''}>${last!=null?tile(last,'tabindex="-1"'):''}</div></div>`};
  $('app').innerHTML=`<div class="row"><button class="alt" id="back">Otaqdan çıx</button><b>${esc(r.name)}</b></div>
  <h2>${r.status==='waiting'?`Oyunçular gözlənilir: ${r.players.length}/4`:r.status==='done'?esc(r.winner):mine?'Sıra səndədir':'Rəqib oynayır'}</h2>
- <div class="board">${seat(2,'top')}${seat(3,'left')}${seat(1,'right')}${seat(0,'me')}
- <div class="mid">${r.status==='waiting'?'':`<div>Göstərici<br>${tile(r.indicator,'tabindex="-1"')}</div><button id="deck" ${mine&&!r.drawn?'':'disabled'}>Yığın<br>${r.deck_count}</button>`}</div></div>
+ <div class="board ${r.status==='waiting'?'wait':''}">${seat(2,'top')}${seat(3,'left')}${seat(1,'right')}${seat(0,'me')}
+ <div class="mid">${r.status==='waiting'?'<div><div class="mix"><i></i><i></i><i></i><i></i></div><button id="inv">Dostu çağır</button></div>':`<div>Göstərici<br>${tile(r.indicator,'tabindex="-1"')}</div><button id="deck" ${mine&&!r.drawn?'':'disabled'}>Yığın<br>${r.deck_count}</button>`}</div></div>
  ${r.status==='waiting'?'':`<div class="rack">${slots.map((t,i)=>`<div class="slot" data-i="${i}">${t==null?'':tile(t,`data-t="${t}"`)}</div>`).join('')}</div>
  <div class="row"><button class="alt" id="sort">Düz</button><button id="discard" ${mine&&r.drawn?'':'disabled'}>Daşı at</button><button id="finish" ${mine&&r.drawn?'':'disabled'}>Bitir</button></div>
  <p>Daşı sürüklə. Atmaq üçün öz yerinə burax. Götürmək üçün soldakı daşa toxun.</p>`}`;
  $('back').onclick=async()=>{await rpc('leave_room',{rid:r.id});room=null;refresh()};
+ if($('inv'))$('inv').onclick=async()=>{const url=location.origin;try{if(navigator.share)await navigator.share({title:'Yerli Okey',text:'Masaya gəl, okey oynayaq!',url});else{await navigator.clipboard.writeText(url);say('Link kopyalandı')}}catch{}};
  if(r.status==='waiting')return;
  document.querySelector(`[data-t="${sel}"]`)?.classList.add('sel');
  $('deck').onclick=()=>act('deck');
