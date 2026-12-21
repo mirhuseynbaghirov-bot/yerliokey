@@ -4,15 +4,20 @@
 <style>
 :root{--felt:#0d4f5c;--deep:#08323d;--ivory:#f6eed8;--nar:#b3243b;--gold:#e8b23a}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;font:16px 'Noto Sans',sans-serif;color:var(--ivory);background:radial-gradient(circle at 50% 30%,var(--felt),var(--deep) 75%) fixed}
-main{max-width:760px;margin:auto;padding:16px}h1,h2{font-family:'Noto Serif Display',serif;margin:12px 0}h1{font-size:clamp(2.4rem,11vw,4.5rem);line-height:1}
+main{max-width:760px;margin:auto;padding:10px}h1,h2{font-family:'Noto Serif Display',serif;margin:12px 0}h1{font-size:clamp(2.4rem,11vw,4.5rem);line-height:1}
 button,input,select{font:inherit;border-radius:10px;border:0;padding:11px 16px}button{background:var(--gold);color:#2b1c00;font-weight:700;cursor:pointer;box-shadow:0 3px 0 #0006}
 button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid #fff}.alt{background:var(--ivory)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .room{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #fff3;padding:10px 0}
 .tile{width:40px;height:56px;padding:0;background:var(--ivory);font:800 22px 'Noto Serif Display',serif;border-radius:7px;box-shadow:0 4px 0 #b9a97f}
 .c0{color:#c4182f}.c1{color:#111}.c2{color:#1257b0}.c3{color:#b06f00}.sel{transform:translateY(-10px);outline:3px solid var(--nar)}
-.rack{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;background:#6b3f1f;border-radius:14px;padding:16px 8px;min-height:150px}
-.seat{flex:1;text-align:center;border:2px solid transparent;border-radius:12px;padding:8px;background:#0003}.turn{border-color:var(--gold)}
+.board{display:grid;grid-template:"top top top" "left mid right" "me me me"/minmax(0,1fr) auto minmax(0,1fr);gap:8px;background:radial-gradient(#17806a,#0b4a40);border:10px solid #5a3218;border-radius:28px;padding:8px}
+.seat{text-align:center;border:2px solid transparent;border-radius:12px;padding:6px;background:#0003;min-width:0;align-self:center}.seat span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.top{grid-area:top;justify-self:center;min-width:45%}.left{grid-area:left}.right{grid-area:right}.me{grid-area:me;justify-self:center;min-width:45%}.mid{grid-area:mid;display:flex;gap:8px;align-items:center;justify-content:center;text-align:center;font-size:13px}.turn{border-color:var(--gold);box-shadow:0 0 14px var(--gold)}
+.pile{min-height:60px;display:flex;justify-content:center;margin-top:4px;border:1px dashed #fff5;border-radius:8px;padding:2px}
+.rack{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:12px 2px;background:linear-gradient(#8a5327,#5a3218);border-radius:12px;padding:12px 6px 16px;margin-top:12px}
+.slot{height:48px;border-bottom:3px solid #0006}.slot .tile{width:100%;height:46px;font-size:clamp(15px,4.5vw,22px);touch-action:none;user-select:none;-webkit-user-select:none}
+.ghost{position:fixed;transform:translate(-50%,-80%);pointer-events:none;z-index:9}
 #msg{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:var(--nar);padding:10px 16px;border-radius:10px}#msg:empty{display:none}
 </style></head><body><main id="app"></main><div id="msg" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -54,28 +59,44 @@ async function refresh(){
  $('out').onclick=()=>db.auth.signOut();
 }
 function enter(id){if(!id)return;room={id};hand=[];sel=null;refresh()}
+let slots=Array(26).fill(null);
+function sync(){slots=slots.map(t=>hand.includes(t)?t:null);hand.forEach(t=>{if(!slots.includes(t))slots[slots.indexOf(null)]=t})}
+async function act(a,t){if(await rpc('play',{rid:room.id,act:a,tile:t})){sel=null;refresh()}}
 function table(){
- const r=room,s=r.players.indexOf(me.id),mine=r.status==='playing'&&r.turn===s;
- const prev=r.discards[(s+3)%4].at(-1),ind=r.indicator;
+ sync();
+ const r=room,s=r.players.indexOf(me.id),on=r.status==='playing',mine=on&&r.turn===s,prev=r.discards[(s+3)%4].at(-1);
+ const seat=(o,pos)=>{const i=(s+o)%4,last=r.discards[i].at(-1);
+  return `<div class="seat ${pos} ${on&&r.turn===i?'turn':''}"><span>${esc(r.names[i]||'Boş yer')}</span><div class="pile" ${o===0?'id="pile"':o===3?'id="take"':''}>${last!=null?tile(last,'tabindex="-1"'):''}</div></div>`};
  $('app').innerHTML=`<div class="row"><button class="alt" id="back">Otaqdan çıx</button><b>${esc(r.name)}</b></div>
- <div class="row">${[0,1,2,3].map(i=>`<div class="seat ${r.status==='playing'&&r.turn===i?'turn':''}">${esc(r.names[i]||'Boş yer')}<br>${r.discards[i].length?tile(r.discards[i].at(-1),'disabled'):''}</div>`).join('')}</div>
- ${r.status==='waiting'?`<h2>Oyunçular gözlənilir: ${r.players.length}/4</h2>`:`
- <h2>${r.status==='done'?esc(r.winner):mine?'Sıra səndədir':'Rəqib oynayır'}</h2>
- <div class="row">Göstərici: ${tile(ind,'disabled')}
- <button id="deck" ${mine&&!r.drawn?'':'disabled'}>Yığından götür (${r.deck_count})</button>
- <button id="take" ${mine&&!r.drawn&&prev!=null?'':'disabled'}>Soldakı daşı götür</button></div>
- <div class="rack">${hand.map(t=>tile(t,`data-t="${t}" ${t===sel?'data-on':''}`)).join('')}</div>
- <div class="row"><button class="alt" id="sort">Düz</button>
- <button id="discard" ${mine&&r.drawn?'':'disabled'}>Daşı at</button>
- <button id="finish" ${mine&&r.drawn?'':'disabled'}>Seçilən daşla bitir</button></div>`}`;
- document.querySelector('[data-on]')?.classList.add('sel');
+ <h2>${r.status==='waiting'?`Oyunçular gözlənilir: ${r.players.length}/4`:r.status==='done'?esc(r.winner):mine?'Sıra səndədir':'Rəqib oynayır'}</h2>
+ <div class="board">${seat(2,'top')}${seat(3,'left')}${seat(1,'right')}${seat(0,'me')}
+ <div class="mid">${r.status==='waiting'?'':`<div>Göstərici<br>${tile(r.indicator,'tabindex="-1"')}</div><button id="deck" ${mine&&!r.drawn?'':'disabled'}>Yığın<br>${r.deck_count}</button>`}</div></div>
+ ${r.status==='waiting'?'':`<div class="rack">${slots.map((t,i)=>`<div class="slot" data-i="${i}">${t==null?'':tile(t,`data-t="${t}"`)}</div>`).join('')}</div>
+ <div class="row"><button class="alt" id="sort">Düz</button><button id="discard" ${mine&&r.drawn?'':'disabled'}>Daşı at</button><button id="finish" ${mine&&r.drawn?'':'disabled'}>Bitir</button></div>
+ <p>Daşı sürüklə. Atmaq üçün öz yerinə burax. Götürmək üçün soldakı daşa toxun.</p>`}`;
  $('back').onclick=async()=>{await rpc('leave_room',{rid:r.id});room=null;refresh()};
  if(r.status==='waiting')return;
- document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=+b.dataset.t;
-  if(sel===null)sel=t;else{const a=hand.indexOf(sel),c=hand.indexOf(t);if(a>=0)[hand[a],hand[c]]=[t,sel];sel=null}table()});
- $('sort').onclick=()=>{hand.sort((a,b)=>a-b);table()};
- ['deck','take','discard','finish'].forEach(a=>$(a).onclick=async()=>{
-  if(await rpc('play',{rid:r.id,act:a,tile:sel})){sel=null;refresh()}});
+ document.querySelector(`[data-t="${sel}"]`)?.classList.add('sel');
+ $('deck').onclick=()=>act('deck');
+ $('take').onclick=()=>{if(mine&&!r.drawn&&prev!=null)act('take')};
+ $('discard').onclick=()=>act('discard',sel);
+ $('finish').onclick=()=>act('finish',sel);
+ $('sort').onclick=()=>{slots.fill(null);let i=0,c;[...hand].sort((x,y)=>x-y).forEach(t=>{const k=t>=104?4:t/26|0;if(c!==undefined&&k!==c)i++;c=k;slots[i++]=t});table()};
+ document.querySelectorAll('[data-t]').forEach(el=>el.onpointerdown=e=>drag(e,el));
+}
+function drag(e,el){
+ e.preventDefault();const t=+el.dataset.t,x=e.clientX,y=e.clientY;let g;
+ const move=v=>{if(!g&&Math.hypot(v.clientX-x,v.clientY-y)<8)return;
+  if(!g){g=el.cloneNode(true);g.classList.add('ghost');g.style.width=el.offsetWidth+'px';document.body.append(g)}
+  g.style.left=v.clientX+'px';g.style.top=v.clientY+'px'};
+ const end=v=>{removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
+  const moved=!!g;g?.remove();if(v.type==='pointercancel'||!room)return;
+  if(!moved){sel=sel===t?null:t;return table()}
+  const at=document.elementFromPoint(v.clientX,v.clientY);
+  if(at?.closest('#pile')){if(room.status==='playing'&&room.turn===room.players.indexOf(me.id)&&room.drawn)act('discard',t);return}
+  const to=at?.closest('.slot'),from=slots.indexOf(t);
+  if(to&&from>=0){const i=+to.dataset.i;[slots[from],slots[i]]=[slots[i],t];table()}};
+ addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
 }
 db.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{
  const u=session?.user||null;if(u?.id===me?.id&&$('app').innerHTML)return;
