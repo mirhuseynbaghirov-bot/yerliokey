@@ -78,6 +78,7 @@ h2{font-size:21px;color:#ffd97e}
 @keyframes wait{50%{transform:scale(1.12);box-shadow:0 0 0 9px #ffd97e22}}
 @keyframes glow{50%{box-shadow:0 0 0 10px #ffd97e33,0 0 26px #ffd97e}}
 @keyframes mix{50%{transform:translateY(-14px) rotate(14deg)}}
+.timer{height:6px;background:#0006;border-radius:3px;margin-top:10px;overflow:hidden}.timer i{display:block;height:100%;background:linear-gradient(90deg,#b3243b,#e9b44c);animation:drain 45s linear forwards!important}@keyframes drain{to{width:0}}
 </style></head><body><main id="app"></main><div id="msg" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -97,7 +98,7 @@ async function refresh(){
   document.querySelectorAll('.word .tile').forEach(t=>t.onclick=()=>{t.classList.toggle('flip');beep(500)});
   $('g').onclick=()=>db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});return}
  if(room){const id=room.id;const {data}=await db.from('rooms').select().eq('id',id).maybeSingle();
-  if(!data){room=null;return refresh()}
+  if(!data||!data.players.includes(me.id)){room=null;say('Otaq bağlandı və ya uzun müddət oflayn oldun');return refresh()}
   const h=data.status==='waiting'?[]:await rpc('my_hand',{rid:id})||[];
   if(room?.id!==id)return;
   room=data;hand=[...hand.filter(t=>h.includes(t)),...h.filter(t=>!hand.includes(t))];return table()}
@@ -113,13 +114,17 @@ async function refresh(){
  ${list.map(r=>`<div class="room"><span>${esc(r.name)}<small class="dots">${'●'.repeat(r.players.length)}${'○'.repeat(4-r.players.length)}</small></span><button data-j="${r.id}">Otur</button></div>`).join('')||'<div class="room">Açıq otaq yoxdur. Birincisini sən yarat.</div>'}`:''}
  <details id="how" class="room" ${how?'open':''}><summary>Necə oynanır?</summary><p>Daş götür, sonra birini at. Daşları eyni rəngli ardıcıllıqlara, eyni rəqəmli qruplara və ya 7 cütə yığ. Sonra artıq daşı seçib “Bitir” bas.</p></details>`;
  if($('rn'))$('rn').value=typed;
- $('quick').onclick=async()=>enter(await rpc('quick_join'));
+ $('quick').onclick=async()=>{await ping();enter(await rpc('quick_join'))};
  if($('mk'))$('mk').onclick=async()=>enter(await rpc('create_room',{p_server:server,p_name:$('rn').value.trim()||'Okey masası'}));
  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{server=b.dataset.s;refresh()});
  document.querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>enter(await rpc('join_room',{rid:b.dataset.j})));
  $('out').onclick=()=>db.auth.signOut();
 }
 function enter(id){if(!id)return;room={id};hand=[];sel=null;refresh()}
+let tkey='',t0=0;
+const ping=()=>me&&db.rpc('ping',{rid:room?.id??null}).then(()=>{});
+setInterval(ping,5000);
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&me){await ping();refresh()}});
 let slots=Array(26).fill(null),audio,muted=false,wasMine=false,won=null;
 function beep(f,len=.09){if(muted)return;try{audio??=new AudioContext();audio.resume();const o=audio.createOscillator(),v=audio.createGain(),n=audio.currentTime;
  o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(.12,n);v.gain.exponentialRampToValueAtTime(.001,n+len);o.connect(v).connect(audio.destination);o.start(n);o.stop(n+len)}catch{}}
@@ -143,6 +148,8 @@ function table(){
  ${r.status==='waiting'?'':`<div class="rack">${slots.map((t,i)=>`<div class="slot" data-i="${i}">${t==null?'':tile(t,`data-t="${t}"`)}</div>`).join('')}</div>
  <div class="row"><button class="alt" id="sort">Düz</button><button id="discard" ${mine&&r.drawn?'':'disabled'}>Daşı at</button><button id="finish" ${mine&&r.drawn?'':'disabled'}>Bitir</button></div>
  <p>Daşı sürüklə. Atmaq üçün öz yerinə burax. Götürmək üçün soldakı daşa toxun.</p>`}`;
+ if(on){const k=r.id+r.turn+r.turn_at;if(k!==tkey){tkey=k;t0=Date.now()}
+  document.querySelector('.board').insertAdjacentHTML('afterend',`<div class="timer"><i style="animation-delay:-${(Date.now()-t0)/1000}s"></i></div>`)}
  $('back').onclick=async()=>{await rpc('leave_room',{rid:r.id});room=null;refresh()};
  if($('inv'))$('inv').onclick=async()=>{const url=location.origin;try{if(navigator.share)await navigator.share({title:'Yerli Okey',text:'Masaya gəl, okey oynayaq!',url});else{await navigator.clipboard.writeText(url);say('Link kopyalandı')}}catch{}};
  if(r.status==='waiting')return;
