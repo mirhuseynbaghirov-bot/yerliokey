@@ -19,6 +19,28 @@ button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px soli
 .slot{height:48px;border-bottom:3px solid #0006}.slot .tile{width:100%;height:46px;font-size:clamp(15px,4.5vw,22px);touch-action:none;user-select:none;-webkit-user-select:none}
 .ghost{position:fixed;transform:translate(-50%,-80%);pointer-events:none;z-index:9}
 #msg{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:var(--nar);padding:10px 16px;border-radius:10px}#msg:empty{display:none}
+</style><style>
+:root{--rug:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath fill='%238e1b2c' d='M0 0h28v28H0z'/%3E%3Cpath fill='%23e9b44c' d='M14 2l4 4h4v4l4 4-4 4v4h-4l-4 4-4-4H6v-4l-4-4 4-4V6h4z'/%3E%3Cpath fill='%23102a4c' d='M14 7l7 7-7 7-7-7z'/%3E%3Cpath fill='%23f6eed8' d='M14 11l3 3-3 3-3-3z'/%3E%3C/svg%3E")}
+body{background:radial-gradient(90% 55% at 50% 0,#27568a,transparent 70%),linear-gradient(#0b1b33,#120a1c) fixed;background-color:#0b1b33}
+body::before{content:"";display:block;height:28px;background:var(--rug);box-shadow:0 4px 14px #0008}
+h2{text-align:center}button{background:linear-gradient(#ffd97e,#dd9a2b);box-shadow:0 4px 0 #8a5a12,0 8px 16px #0006;transition:transform .1s}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #8a5a12}.alt{background:linear-gradient(#fffaf0,#e3d5b0)}
+.tile{background:linear-gradient(160deg,#fffdf5,#eeddb4);box-shadow:0 4px 0 #b3995f,0 7px 9px #0007,inset 0 1px 0 #fff}
+.tile:disabled{opacity:1}.tile::after{content:"●";display:block;font-size:9px;line-height:10px;opacity:.8}.sel{box-shadow:0 0 0 3px var(--gold),0 10px 14px #0008}
+.board{background:radial-gradient(#1a8a74,#08453c) padding-box,var(--rug) border-box;border:14px solid transparent;box-shadow:0 18px 40px #000a;min-height:300px}
+.seat{background:#06231fbb}.seat span::before{content:"👤 "}
+.rack{background:repeating-linear-gradient(92deg,#fff0 0 14px,#0000001c 15px 17px),linear-gradient(#a4672f,#55301a);box-shadow:inset 0 2px 0 #fff4,0 12px 24px #0009}
+.room{background:#ffffff12;border:1px solid #e9b44c55;border-radius:14px;padding:12px 14px;margin:8px 0}
+input{background:#fffaf0;color:#222;flex:1;min-width:0}
+.hero{text-align:center;padding:24px 0}.hero h1{color:#ffd97e;text-shadow:0 4px 0 #8e1b2c,0 10px 30px #000a}
+.word{display:flex;justify-content:center;gap:8px;margin:36px 0}
+.word .tile{width:clamp(56px,18vw,92px);height:clamp(82px,26vw,132px);font-size:clamp(34px,11vw,60px);transform:rotate(var(--r));animation:drop .6s var(--d) cubic-bezier(.2,1.5,.4,1) backwards}
+.word .tile:hover,.word .flip{transform:rotate(0) translateY(-14px)}
+#g{font-size:19px;padding:15px 30px}#snd{position:fixed;right:10px;top:36px;z-index:8;padding:6px 10px}
+.fall{position:fixed;top:-20px;width:10px;height:16px;z-index:20;pointer-events:none;animation:fall 2.6s ease-in forwards}
+@keyframes drop{from{opacity:0;transform:translateY(-120px) rotate(40deg)}}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fall{display:none}}
 </style></head><body><main id="app"></main><div id="msg" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -34,7 +56,8 @@ function tile(t,attr=''){
  if(t>=104)return `<button class="tile" ${attr} title="Saxta okey">★</button>`;
  const f=t>>1;return `<button class="tile c${f/13|0}" ${attr}>${f%13+1}</button>`}
 async function refresh(){
- if(!me){$('app').innerHTML='<h1>Azərbaycan Yerli Okey</h1><p>Dostlarla və ya təsadüfi rəqiblərlə onlayn oyna.</p><button id="g">Google ilə daxil ol</button>';
+ if(!me){$('app').innerHTML='<div class="hero"><h1>Yerli Okey</h1><p>Bizim masa, bizim oyun. Dostlarını çağır və daşları düz.</p><div class="word"><button class="tile c0" style="--r:-9deg;--d:0.0s">O</button><button class="tile c1" style="--r:-3deg;--d:0.12s">K</button><button class="tile c2" style="--r:4deg;--d:0.24s">E</button><button class="tile c3" style="--r:10deg;--d:0.36s">Y</button></div><button id="g">Google ilə daxil ol</button></div>';
+  document.querySelectorAll('.word .tile').forEach(t=>t.onclick=()=>{t.classList.toggle('flip');beep(500)});
   $('g').onclick=()=>db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});return}
  if(room){const id=room.id;const {data}=await db.from('rooms').select().eq('id',id).maybeSingle();
   if(!data){room=null;return refresh()}
@@ -59,12 +82,20 @@ async function refresh(){
  $('out').onclick=()=>db.auth.signOut();
 }
 function enter(id){if(!id)return;room={id};hand=[];sel=null;refresh()}
-let slots=Array(26).fill(null);
+let slots=Array(26).fill(null),audio,muted=false,wasMine=false,won=null;
+function beep(f,len=.09){if(muted)return;try{audio??=new AudioContext();audio.resume();const o=audio.createOscillator(),v=audio.createGain(),n=audio.currentTime;
+ o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(.12,n);v.gain.exponentialRampToValueAtTime(.001,n+len);o.connect(v).connect(audio.destination);o.start(n);o.stop(n+len)}catch{}}
+function fx(r,mine){if(mine&&!wasMine)beep(880,.4);wasMine=mine;
+ if(r.status==='done'&&won!==r.id&&r.winner.includes('qalib')){won=r.id;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.3),i*130));
+  for(let i=0;i<90;i++){const c=document.createElement('i');c.className='fall';c.style.cssText=`left:${Math.random()*100}vw;animation-delay:${Math.random()}s;background:${['#e9b44c','#b3243b','#1a8a74','#f6eed8'][i%4]}`;document.body.append(c);setTimeout(()=>c.remove(),4000)}}}
+document.body.insertAdjacentHTML('beforeend','<button class="alt" id="snd" aria-label="Səs">🔊</button>');
+$('snd').onclick=()=>{muted=!muted;$('snd').textContent=muted?'🔇':'🔊'};
 function sync(){slots=slots.map(t=>hand.includes(t)?t:null);hand.forEach(t=>{if(!slots.includes(t))slots[slots.indexOf(null)]=t})}
-async function act(a,t){if(await rpc('play',{rid:room.id,act:a,tile:t})){sel=null;refresh()}}
+async function act(a,t){beep(a==='discard'?220:420);if(await rpc('play',{rid:room.id,act:a,tile:t})){sel=null;refresh()}}
 function table(){
  sync();
  const r=room,s=r.players.indexOf(me.id),on=r.status==='playing',mine=on&&r.turn===s,prev=r.discards[(s+3)%4].at(-1);
+ fx(r,mine);
  const seat=(o,pos)=>{const i=(s+o)%4,last=r.discards[i].at(-1);
   return `<div class="seat ${pos} ${on&&r.turn===i?'turn':''}"><span>${esc(r.names[i]||'Boş yer')}</span><div class="pile" ${o===0?'id="pile"':o===3?'id="take"':''}>${last!=null?tile(last,'tabindex="-1"'):''}</div></div>`};
  $('app').innerHTML=`<div class="row"><button class="alt" id="back">Otaqdan çıx</button><b>${esc(r.name)}</b></div>
