@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://yerliokey.vercel.app/sitemap.xml
