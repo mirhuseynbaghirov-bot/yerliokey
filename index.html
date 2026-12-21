@@ -1,0 +1,89 @@
+<!doctype html><html lang="az"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yerli Okey</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Display:wght@800&family=Noto+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--felt:#0d4f5c;--deep:#08323d;--ivory:#f6eed8;--nar:#b3243b;--gold:#e8b23a}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font:16px 'Noto Sans',sans-serif;color:var(--ivory);background:radial-gradient(circle at 50% 30%,var(--felt),var(--deep) 75%) fixed}
+main{max-width:760px;margin:auto;padding:16px}h1,h2{font-family:'Noto Serif Display',serif;margin:12px 0}h1{font-size:clamp(2.4rem,11vw,4.5rem);line-height:1}
+button,input,select{font:inherit;border-radius:10px;border:0;padding:11px 16px}button{background:var(--gold);color:#2b1c00;font-weight:700;cursor:pointer;box-shadow:0 3px 0 #0006}
+button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid #fff}.alt{background:var(--ivory)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.room{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #fff3;padding:10px 0}
+.tile{width:40px;height:56px;padding:0;background:var(--ivory);font:800 22px 'Noto Serif Display',serif;border-radius:7px;box-shadow:0 4px 0 #b9a97f}
+.c0{color:#c4182f}.c1{color:#111}.c2{color:#1257b0}.c3{color:#b06f00}.sel{transform:translateY(-10px);outline:3px solid var(--nar)}
+.rack{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;background:#6b3f1f;border-radius:14px;padding:16px 8px;min-height:150px}
+.seat{flex:1;text-align:center;border:2px solid transparent;border-radius:12px;padding:8px;background:#0003}.turn{border-color:var(--gold)}
+#msg{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:var(--nar);padding:10px 16px;border-radius:10px}#msg:empty{display:none}
+</style></head><body><main id="app"></main><div id="msg" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// BURANI DƏYİŞ (TUTORIAL.md, addım 3)
+const URL_='https://SENIN-LAYIHEN.supabase.co', KEY='SENIN-ANON-KEY';
+const db=supabase.createClient(URL_,KEY), $=id=>document.getElementById(id);
+const SERVERS=['Bakı','Gəncə','Sumqayıt'];
+let me,server=null,room=null,hand=[],sel=null,chan;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const say=t=>{$('msg').textContent=t;setTimeout(()=>$('msg').textContent='',3000)};
+async function rpc(fn,a){const {data,error}=await db.rpc(fn,a);if(error)say(error.message);return error?null:data??true}
+function tile(t,attr=''){
+ if(t>=104)return `<button class="tile" ${attr} title="Saxta okey">★</button>`;
+ const f=t>>1;return `<button class="tile c${f/13|0}" ${attr}>${f%13+1}</button>`}
+async function refresh(){
+ if(!me){$('app').innerHTML='<h1>Azərbaycan Yerli Okey</h1><p>Dostlarla və ya təsadüfi rəqiblərlə onlayn oyna.</p><button id="g">Google ilə daxil ol</button>';
+  $('g').onclick=()=>db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});return}
+ if(room){const id=room.id;const {data}=await db.from('rooms').select().eq('id',id).maybeSingle();
+  if(!data){room=null;return refresh()}
+  const h=data.status==='waiting'?[]:await rpc('my_hand',{rid:id})||[];
+  if(room?.id!==id)return;
+  room=data;hand=[...hand.filter(t=>h.includes(t)),...h.filter(t=>!hand.includes(t))];return table()}
+ let q=db.from('rooms').select().eq('status','waiting').order('created_at');
+ if(server)q=q.eq('server',server);
+ const {data=[]}=await q;if(room)return;
+ const typed=$('rn')?.value||'';
+ $('app').innerHTML=`<h2>Yerli Okey</h2>
+ <div class="row"><button id="quick">Sürətli qoşul: Klassik</button><button disabled>101 Okey (tezliklə)</button></div>
+ <h2>Serverlər</h2><div class="row">${SERVERS.map(s=>`<button class="${s===server?'':'alt'}" data-s="${s}">${s}</button>`).join('')}</div>
+ ${server?`<div class="row"><input id="rn" maxlength="30" placeholder="Otağın adı" aria-label="Otağın adı"><button id="mk">Otaq yarat</button></div>
+ ${(data||[]).map(r=>`<div class="room"><span>${esc(r.name)} (${r.players.length}/4)</span><button data-j="${r.id}">Qoşul</button></div>`).join('')||'<p>Açıq otaq yoxdur. Birincisini sən yarat.</p>'}`:'<p>Otaqları görmək üçün server seç.</p>'}
+ <div class="row"><button class="alt" id="out">Hesabdan çıx</button></div>`;
+ if($('rn'))$('rn').value=typed;
+ $('quick').onclick=async()=>enter(await rpc('quick_join'));
+ if($('mk'))$('mk').onclick=async()=>enter(await rpc('create_room',{p_server:server,p_name:$('rn').value.trim()||'Okey masası'}));
+ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{server=b.dataset.s;refresh()});
+ document.querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>enter(await rpc('join_room',{rid:b.dataset.j})));
+ $('out').onclick=()=>db.auth.signOut();
+}
+function enter(id){if(!id)return;room={id};hand=[];sel=null;refresh()}
+function table(){
+ const r=room,s=r.players.indexOf(me.id),mine=r.status==='playing'&&r.turn===s;
+ const prev=r.discards[(s+3)%4].at(-1),ind=r.indicator;
+ $('app').innerHTML=`<div class="row"><button class="alt" id="back">Otaqdan çıx</button><b>${esc(r.name)}</b></div>
+ <div class="row">${[0,1,2,3].map(i=>`<div class="seat ${r.status==='playing'&&r.turn===i?'turn':''}">${esc(r.names[i]||'Boş yer')}<br>${r.discards[i].length?tile(r.discards[i].at(-1),'disabled'):''}</div>`).join('')}</div>
+ ${r.status==='waiting'?`<h2>Oyunçular gözlənilir: ${r.players.length}/4</h2>`:`
+ <h2>${r.status==='done'?esc(r.winner):mine?'Sıra səndədir':'Rəqib oynayır'}</h2>
+ <div class="row">Göstərici: ${tile(ind,'disabled')}
+ <button id="deck" ${mine&&!r.drawn?'':'disabled'}>Yığından götür (${r.deck_count})</button>
+ <button id="take" ${mine&&!r.drawn&&prev!=null?'':'disabled'}>Soldakı daşı götür</button></div>
+ <div class="rack">${hand.map(t=>tile(t,`data-t="${t}" ${t===sel?'data-on':''}`)).join('')}</div>
+ <div class="row"><button class="alt" id="sort">Düz</button>
+ <button id="discard" ${mine&&r.drawn?'':'disabled'}>Daşı at</button>
+ <button id="finish" ${mine&&r.drawn?'':'disabled'}>Seçilən daşla bitir</button></div>`}`;
+ document.querySelector('[data-on]')?.classList.add('sel');
+ $('back').onclick=async()=>{await rpc('leave_room',{rid:r.id});room=null;refresh()};
+ if(r.status==='waiting')return;
+ document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=+b.dataset.t;
+  if(sel===null)sel=t;else{const a=hand.indexOf(sel),c=hand.indexOf(t);if(a>=0)[hand[a],hand[c]]=[t,sel];sel=null}table()});
+ $('sort').onclick=()=>{hand.sort((a,b)=>a-b);table()};
+ ['deck','take','discard','finish'].forEach(a=>$(a).onclick=async()=>{
+  if(await rpc('play',{rid:r.id,act:a,tile:sel})){sel=null;refresh()}});
+}
+db.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{
+ const u=session?.user||null;if(u?.id===me?.id&&$('app').innerHTML)return;
+ me=u;room=null;
+ if(chan){db.removeChannel(chan);chan=null}
+ if(me){
+  chan=db.channel('r').on('postgres_changes',{event:'*',schema:'public',table:'rooms'},()=>refresh()).subscribe();
+  const {data}=await db.from('rooms').select('id').contains('players',[me.id]).neq('status','done').limit(1);
+  if(data?.[0])return enter(data[0].id)}
+ refresh()}));
+</script></body></html>
