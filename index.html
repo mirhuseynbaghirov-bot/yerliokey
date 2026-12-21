@@ -90,6 +90,18 @@ dialog{width:min(92vw,400px);max-height:88dvh;border:2px solid var(--gold);borde
 .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0;text-align:center}.nums div{background:#ffffff12;border-radius:12px;padding:8px 2px}.nums b{font-size:20px;color:#ffd97e}
 .step{display:flex;justify-content:space-between;padding:7px 10px;border-radius:10px}.off{opacity:.45}dialog form{text-align:center;margin-top:14px}
 .gold{color:#ffd97e;white-space:nowrap}.gift{width:100%;margin-bottom:16px;font-size:14px}
+</style><style>
+button:not(.tile){box-shadow:none!important;border-radius:14px;font-weight:600;transition:opacity .2s,filter .2s,transform .2s}
+button:not(.tile):active:not(:disabled){transform:scale(.97);filter:brightness(1.1)}
+button:not(.tile):disabled{opacity:.5}
+button:not(.tile):not([class]),#mk,#gift{background:linear-gradient(135deg,#f7d077,#e3a63a);color:#231602}
+button.alt,#cf button,#quicks button,.room button,dialog button{background:#ffffff14;color:var(--ivory);border:1px solid #ffffff30;backdrop-filter:blur(10px)}
+.room button{border-color:var(--gold);color:#ffd97e}
+button.play{border:1px solid #e9b44c99;border-radius:24px;box-shadow:0 12px 32px #0007!important}
+#g{background:#fff;color:#1f1f1f;border-radius:40px}
+input{background:#ffffff14;color:var(--ivory);border:1px solid #ffffff30}input::placeholder{color:#f6eed899}
+dialog[open]{animation:fade .3s ease}.bub{animation:fade .3s ease}
+@keyframes fade{from{opacity:0}}
 </style></head><body><main id="app"></main><section id="chat" hidden><div id="log" aria-live="polite"></div><div id="quicks"></div><form id="cf"><input id="ct" maxlength="120" placeholder="Mesaj yaz" aria-label="Mesaj" autocomplete="off"><button>Göndər</button></form></section><div id="msg" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -220,6 +232,9 @@ function drag(e,el){
   if(to&&from>=0){const i=+to.dataset.i;[slots[from],slots[i]]=[slots[i],t];table()}};
  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
 }
+let view='';
+new MutationObserver(()=>{const a=$('app'),v=a.querySelector('.hero')?'login':a.querySelector('.board')?'table':'lobby';
+ if(v!==view){view=v;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)a.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'})}}).observe($('app'),{childList:true});
 db.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{
  const u=session?.user||null;if(u?.id===me?.id&&$('app').innerHTML)return;
  me=u;room=null;
