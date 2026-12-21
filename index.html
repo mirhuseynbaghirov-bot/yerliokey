@@ -79,7 +79,11 @@ h2{font-size:21px;color:#ffd97e}
 @keyframes glow{50%{box-shadow:0 0 0 10px #ffd97e33,0 0 26px #ffd97e}}
 @keyframes mix{50%{transform:translateY(-14px) rotate(14deg)}}
 .timer{height:6px;background:#0006;border-radius:3px;margin-top:10px;overflow:hidden}.timer i{display:block;height:100%;background:linear-gradient(90deg,#b3243b,#e9b44c);animation:drain 45s linear forwards!important}@keyframes drain{to{width:0}}
-</style></head><body><main id="app"></main><div id="msg" role="status"></div>
+#chat{max-width:740px;margin:0 auto 20px;padding:10px;width:calc(100% - 20px);background:#0005;border:1px solid #e9b44c55;border-radius:16px}
+#log{max-height:130px;overflow-y:auto;font-size:14px;overflow-wrap:anywhere}#log p{margin:3px 0}#log b{color:#ffd97e}
+#quicks{display:flex;gap:6px;overflow-x:auto;padding:8px 0}#quicks button{white-space:nowrap;font-size:13px;padding:6px 10px;box-shadow:none}
+#cf{display:flex;gap:6px}#ct{font-size:16px}.seat{position:relative}.bub{position:absolute;left:50%;top:-8px;transform:translateX(-50%);z-index:5;width:max-content;max-width:130px;overflow-wrap:anywhere;background:#fffaf0;color:#222;border-radius:12px;padding:4px 10px;font-size:13px;box-shadow:0 4px 12px #0008}
+</style></head><body><main id="app"></main><section id="chat" hidden><div id="log" aria-live="polite"></div><div id="quicks"></div><form id="cf"><input id="ct" maxlength="120" placeholder="Mesaj yaz" aria-label="Mesaj" autocomplete="off"><button>Göndər</button></form></section><div id="msg" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // BURANI DƏYİŞ (TUTORIAL.md, addım 3)
@@ -94,6 +98,7 @@ function tile(t,attr=''){
  if(t>=104)return `<button class="tile" ${attr} title="Saxta okey">★</button>`;
  const f=t>>1;return `<button class="tile c${f/13|0}" ${attr}>${f%13+1}</button>`}
 async function refresh(){
+ if(!room){$('chat').hidden=true;chatRoom=null}
  if(!me){$('app').innerHTML='<div class="hero"><h1>Yerli Okey</h1><p>Bizim masa, bizim oyun. Dostlarını çağır və daşları düz.</p><div class="word"><button class="tile c0" style="--r:-9deg;--d:0.0s">O</button><button class="tile c1" style="--r:-3deg;--d:0.12s">K</button><button class="tile c2" style="--r:4deg;--d:0.24s">E</button><button class="tile c3" style="--r:10deg;--d:0.36s">Y</button></div><button id="g"><b>G</b>Google ilə daxil ol</button><div class="feat"><div><b>Sürətli oyun</b>Bir toxunuşla boş yeri olan masaya otur.</div><div><b>Öz otağın</b>Server seç, otaq aç və dostlarını çağır.</div><div><b>Ədalətli masa</b>Daşların yalnız sənə görünür.</div></div><footer>Yerli Okey, Azərbaycanda hazırlanıb</footer></div>';
   document.querySelectorAll('.word .tile').forEach(t=>t.onclick=()=>{t.classList.toggle('flip');beep(500)});
   $('g').onclick=()=>db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});return}
@@ -121,7 +126,17 @@ async function refresh(){
  $('out').onclick=()=>db.auth.signOut();
 }
 function enter(id){if(!id)return;room={id};hand=[];sel=null;refresh()}
-let tkey='',t0=0;
+let tkey='',t0=0,chatRoom=null,bubbles={};
+function addMsg(m){const p=document.createElement('p'),b=document.createElement('b');b.textContent=m.name+': ';p.append(b,m.body);$('log').append(p);$('log').scrollTop=1e6}
+async function chatSync(){$('chat').hidden=false;if(chatRoom===room.id)return;const id=chatRoom=room.id;$('log').textContent='';bubbles={};
+ const {data}=await db.from('messages').select().eq('room_id',id).order('id',{ascending:false}).limit(30);
+ if(chatRoom===id)(data||[]).reverse().forEach(addMsg)}
+async function send(body){if(!room||!body)return false;const {error}=await db.from('messages').insert({room_id:room.id,body});if(error)say(error.message);return !error}
+['👏 Halal olsun','⏳ Tez ol','😂','🔥','Salam','Uğurlar'].forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>send(t);$('quicks').append(b)});
+$('cf').onsubmit=async e=>{e.preventDefault();if(await send($('ct').value.trim()))$('ct').value=''};
+db.channel('chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},({new:m})=>{
+ if(!room||m.room_id!==chatRoom)return;addMsg(m);bubbles[m.uid]=m.body;beep(660);if(room.players)table();
+ setTimeout(()=>{if(bubbles[m.uid]===m.body){delete bubbles[m.uid];if(room?.players)table()}},4000)}).subscribe();
 const ping=()=>me&&db.rpc('ping',{rid:room?.id??null}).then(()=>{});
 setInterval(ping,5000);
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&me){await ping();refresh()}});
@@ -136,11 +151,11 @@ $('snd').onclick=()=>{muted=!muted;$('snd').textContent=muted?'🔇':'🔊'};
 function sync(){slots=slots.map(t=>hand.includes(t)?t:null);hand.forEach(t=>{if(!slots.includes(t))slots[slots.indexOf(null)]=t})}
 async function act(a,t){beep(a==='discard'?220:420);if(await rpc('play',{rid:room.id,act:a,tile:t})){sel=null;refresh()}}
 function table(){
- sync();
+ sync();chatSync();
  const r=room,s=r.players.indexOf(me.id),on=r.status==='playing',mine=on&&r.turn===s,prev=r.discards[(s+3)%4].at(-1);
  fx(r,mine);
  const seat=(o,pos)=>{const i=(s+o)%4,last=r.discards[i].at(-1);
-  return `<div class="seat ${pos} ${on&&r.turn===i?'turn':''}"><div class="av ${r.names[i]?'':'empty'}">${r.names[i]?esc([...r.names[i]][0].toUpperCase()):'+'}</div><span>${esc(r.names[i]||'Boş yer')}</span><div class="pile" ${o===0?'id="pile"':o===3?'id="take"':''}>${last!=null?tile(last,'tabindex="-1"'):''}</div></div>`};
+  return `<div class="seat ${pos} ${on&&r.turn===i?'turn':''}"><div class="av ${r.names[i]?'':'empty'}">${r.names[i]?esc([...r.names[i]][0].toUpperCase()):'+'}</div><span>${esc(r.names[i]||'Boş yer')}</span>${bubbles[r.players[i]]?`<div class="bub">${esc(bubbles[r.players[i]])}</div>`:''}<div class="pile" ${o===0?'id="pile"':o===3?'id="take"':''}>${last!=null?tile(last,'tabindex="-1"'):''}</div></div>`};
  $('app').innerHTML=`<div class="row"><button class="alt" id="back">Otaqdan çıx</button><b>${esc(r.name)}</b></div>
  <h2>${r.status==='waiting'?`Oyunçular gözlənilir: ${r.players.length}/4`:r.status==='done'?esc(r.winner):mine?'Sıra səndədir':'Rəqib oynayır'}</h2>
  <div class="board ${r.status==='waiting'?'wait':''}">${seat(2,'top')}${seat(3,'left')}${seat(1,'right')}${seat(0,'me')}
