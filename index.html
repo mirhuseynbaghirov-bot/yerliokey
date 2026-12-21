@@ -49,6 +49,17 @@ body{min-height:100vh;min-height:100dvh;background:radial-gradient(90% 420px at 
 .feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:40px;text-align:left}
 .feat div{background:#ffffff10;border:1px solid #e9b44c44;border-radius:16px;padding:16px}.feat b{display:block;color:#ffd97e;margin-bottom:4px}
 footer{margin-top:36px;padding-top:16px;border-top:1px solid #ffffff22;font-size:13px;opacity:.7}
+small{display:block;font-weight:400;font-size:12px;opacity:.75}h3{font:800 20px 'Noto Serif Display',serif;margin:24px 0 10px;color:#ffd97e}
+.bar{display:flex;align-items:center;gap:10px;padding:4px 56px 14px 0}.bar img{width:44px;height:44px;border-radius:50%;border:2px solid var(--gold)}.bar div{flex:1;min-width:0}
+.bar button{background:none;color:var(--ivory);border:1px solid #fff4;box-shadow:none;padding:6px 12px;font-size:13px}
+.play{display:block;width:100%;padding:22px 16px;border-radius:24px;color:#fff6dc;background:radial-gradient(circle at 50% 0,#22a186,#08453c 75%);border:2px solid var(--gold);box-shadow:0 8px 0 #7a5212,0 20px 40px #000a}
+.play strong{display:block;font:800 32px 'Noto Serif Display',serif}.fan{display:flex;justify-content:center;margin-bottom:12px}
+.fan i{font:800 30px/62px 'Noto Serif Display',serif;font-style:normal;width:44px;height:62px;background:#fff8e6;border-radius:8px;box-shadow:0 4px 0 #b3995f,0 8px 12px #0008;margin:0 -3px;transform:rotate(-12deg) translateY(5px)}
+.fan i:nth-child(2){transform:translateY(-4px);z-index:1}.fan i:nth-child(3){transform:rotate(12deg) translateY(5px)}
+.soon{display:flex;gap:14px;align-items:center;margin-top:20px;padding:12px 16px;border-radius:18px;border:1px dashed #e9b44c88;background:#8e1b2c55}.soon>b{font:800 30px 'Noto Serif Display',serif;color:#ffd97e}
+.srv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.srv button{background:#ffffff12;color:var(--ivory);border:1px solid #fff3;box-shadow:none;padding:12px 2px;border-radius:18px;font-size:14px}
+.srv button.on{border:2px solid var(--gold);background:#e9b44c33}.srv em{display:block;font-size:28px;font-style:normal}
+.dots{color:#ffd97e;font-size:16px;letter-spacing:3px}summary{cursor:pointer;font-weight:700}
 </style></head><body><main id="app"></main><div id="msg" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -73,15 +84,16 @@ async function refresh(){
   if(room?.id!==id)return;
   room=data;hand=[...hand.filter(t=>h.includes(t)),...h.filter(t=>!hand.includes(t))];return table()}
  let q=db.from('rooms').select().eq('status','waiting').order('created_at');
- if(server)q=q.eq('server',server);
- const {data=[]}=await q;if(room)return;
- const typed=$('rn')?.value||'';
- $('app').innerHTML=`<h2>Yerli Okey</h2>
- <div class="row"><button id="quick">Sürətli qoşul: Klassik</button><button disabled>101 Okey (tezliklə)</button></div>
- <h2>Serverlər</h2><div class="row">${SERVERS.map(s=>`<button class="${s===server?'':'alt'}" data-s="${s}">${s}</button>`).join('')}</div>
- ${server?`<div class="row"><input id="rn" maxlength="30" placeholder="Otağın adı" aria-label="Otağın adı"><button id="mk">Otaq yarat</button></div>
- ${(data||[]).map(r=>`<div class="room"><span>${esc(r.name)} (${r.players.length}/4)</span><button data-j="${r.id}">Qoşul</button></div>`).join('')||'<p>Açıq otaq yoxdur. Birincisini sən yarat.</p>'}`:'<p>Otaqları görmək üçün server seç.</p>'}
- <div class="row"><button class="alt" id="out">Hesabdan çıx</button></div>`;
+  const {data=[]}=await q;if(room)return;
+ const typed=$('rn')?.value||'',how=$('how')?.open,u=me.user_metadata||{},list=(data||[]).filter(r=>r.server===server);
+ const count=s=>(data||[]).filter(r=>r.server===s).reduce((n,r)=>n+r.players.length,0);
+ $('app').innerHTML=`<header class="bar">${u.avatar_url?`<img src="${esc(u.avatar_url)}" alt="" referrerpolicy="no-referrer">`:''}<div><b>${esc(u.full_name||'Oyunçu')}</b><small>Masaya xoş gəldin</small></div><button id="out">Çıxış</button></header>
+ <button id="quick" class="play"><span class="fan"><i class="c0">7</i><i class="c2">8</i><i class="c1">9</i></span><strong>Sürətli oyna</strong><small>Klassik okey, boş yeri olan masa</small></button>
+ <div class="soon"><b>101</b><span>101 Okey<small>Hazırlanır</small></span></div>
+ <h3>Server seç</h3><div class="srv">${SERVERS.map((s,i)=>`<button class="${s===server?'on':''}" data-s="${s}"><em>${['🔥','🏛️','🌊'][i]}</em>${s}<small>${count(s)} gözləyir</small></button>`).join('')}</div>
+ ${server?`<h3>${server} otaqları</h3><div class="row"><input id="rn" maxlength="30" placeholder="Otağın adı" aria-label="Otağın adı"><button id="mk">Otaq yarat</button></div>
+ ${list.map(r=>`<div class="room"><span>${esc(r.name)}<small class="dots">${'●'.repeat(r.players.length)}${'○'.repeat(4-r.players.length)}</small></span><button data-j="${r.id}">Otur</button></div>`).join('')||'<div class="room">Açıq otaq yoxdur. Birincisini sən yarat.</div>'}`:''}
+ <details id="how" class="room" ${how?'open':''}><summary>Necə oynanır?</summary><p>Daş götür, sonra birini at. Daşları eyni rəngli ardıcıllıqlara, eyni rəqəmli qruplara və ya 7 cütə yığ. Sonra artıq daşı seçib “Bitir” bas.</p></details>`;
  if($('rn'))$('rn').value=typed;
  $('quick').onclick=async()=>enter(await rpc('quick_join'));
  if($('mk'))$('mk').onclick=async()=>enter(await rpc('create_room',{p_server:server,p_name:$('rn').value.trim()||'Okey masası'}));
