@@ -84,6 +84,11 @@ h2{font-size:21px;color:#ffd97e}
 #quicks{display:flex;gap:6px;overflow-x:auto;padding:8px 0}#quicks button{white-space:nowrap;font-size:13px;padding:6px 10px;box-shadow:none}
 #cf{display:flex;gap:6px}#ct{font-size:16px}.seat{position:relative}.bub{position:absolute;left:50%;top:-8px;transform:translateX(-50%);z-index:5;width:max-content;max-width:130px;overflow-wrap:anywhere;background:#fffaf0;color:#222;border-radius:12px;padding:4px 10px;font-size:13px;box-shadow:0 4px 12px #0008}
 #lb{display:block}#how{display:block}.rank{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid #fff2}.rank b{width:26px;text-align:center}.rank img{width:32px;height:32px;border-radius:50%}.rank span{flex:1;min-width:0}.rank strong{color:#ffd97e}.mine{background:#e9b44c22;border-radius:10px}
+.bar div,.bar img{cursor:pointer}.xp{display:block;height:7px;background:#0007;border-radius:4px;overflow:hidden;margin:4px 0}.xp i{display:block;height:100%;background:linear-gradient(90deg,#1f9a7f,#ffd97e)}
+dialog{width:min(92vw,400px);max-height:88dvh;border:2px solid var(--gold);border-radius:22px;background:linear-gradient(#17325a,#160b1d);color:var(--ivory);padding:18px}dialog::backdrop{background:#000b}
+.phead{text-align:center}.phead img{width:84px;height:84px;border-radius:50%;border:3px solid var(--gold)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0;text-align:center}.nums div{background:#ffffff12;border-radius:12px;padding:8px 2px}.nums b{font-size:20px;color:#ffd97e}
+.step{display:flex;justify-content:space-between;padding:7px 10px;border-radius:10px}.off{opacity:.45}dialog form{text-align:center;margin-top:14px}
 </style></head><body><main id="app"></main><section id="chat" hidden><div id="log" aria-live="polite"></div><div id="quicks"></div><form id="cf"><input id="ct" maxlength="120" placeholder="Mesaj yaz" aria-label="Mesaj" autocomplete="off"><button>Göndər</button></form></section><div id="msg" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -114,22 +119,38 @@ async function refresh(){
  const [{data:top},{data:my}]=await Promise.all([db.from('stats').select().order('points',{ascending:false}).limit(10),db.from('stats').select().eq('uid',me.id).maybeSingle()]);
  if(room||['rn','rp'].includes(document.activeElement?.id))return;const pw=$('rp')?.value||'',board=$('lb')?.open;
  const count=s=>(data||[]).filter(r=>r.server===s).reduce((n,r)=>n+r.players.length,0);
- $('app').innerHTML=`<header class="bar">${u.avatar_url?`<img src="${esc(u.avatar_url)}" alt="" referrerpolicy="no-referrer">`:''}<div><b>${esc(u.full_name||'Oyunçu')}</b><small>${my?.points||0} xal, ${my?.wins||0} qələbə, ${my?.games||0} oyun</small></div><button id="out">Çıxış</button></header>
+ $('app').innerHTML=`<header class="bar">${u.avatar_url?`<img src="${esc(u.avatar_url)}" alt="" referrerpolicy="no-referrer">`:''}<div><b>${esc(u.full_name||'Oyunçu')}</b><small>${lvl(my).icon} ${lvl(my).title}, səviyyə ${lvl(my).n}</small><span class="xp"><i style="width:${lvl(my).pct}%"></i></span></div><button id="out">Çıxış</button></header>
  <button id="quick" class="play"><span class="fan"><i class="c0">7</i><i class="c2">8</i><i class="c1">9</i></span><strong>Sürətli oyna</strong><small>Klassik okey, boş yeri olan masa</small></button>
  <div class="soon"><b>101</b><span>101 Okey<small>Hazırlanır</small></span></div>
  <h3>Server seç</h3><div class="srv">${SERVERS.map((s,i)=>`<button class="${s===server?'on':''}" data-s="${s}"><em>${['🔥','🏛️','🌊'][i]}</em>${s}<small>${count(s)} gözləyir</small></button>`).join('')}</div>
  ${server?`<h3>${server} otaqları</h3><div class="row"><input id="rn" maxlength="30" placeholder="Otağın adı" aria-label="Otağın adı"><input id="rp" maxlength="30" placeholder="Şifrə (istəyə bağlı)" aria-label="Şifrə" autocomplete="off"><button id="mk">Otaq yarat</button></div>
  ${list.map(r=>`<div class="room"><span>${r.locked?'🔒 ':''}${esc(r.name)}<small class="dots">${'●'.repeat(r.players.length)}${'○'.repeat(4-r.players.length)}</small></span><button data-j="${r.id}" ${r.locked?'data-l':''}>Otur</button></div>`).join('')||'<div class="room">Açıq otaq yoxdur. Birincisini sən yarat.</div>'}`:''}
- <details id="lb" class="room" ${board?'open':''}><summary>🏆 Ən yaxşı 10 oyunçu</summary>${(top||[]).map((p,i)=>`<div class="rank ${p.uid===me.id?'mine':''}"><b>${['🥇','🥈','🥉'][i]||i+1}</b>${p.avatar?`<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer">`:''}<span>${esc(p.name||'Oyunçu')}<small>${p.wins} qələbə, ${p.games} oyun</small></span><strong>${p.points}</strong></div>`).join('')||'<p>Hələ tamamlanan oyun yoxdur.</p>'}</details>
+ <details id="lb" class="room" ${board?'open':''}><summary>🏆 Ən yaxşı 10 oyunçu</summary>${(top||[]).map((p,i)=>`<div class="rank ${p.uid===me.id?'mine':''}"><b>${['🥇','🥈','🥉'][i]||i+1}</b>${p.avatar?`<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer">`:''}<span>${esc(p.name||'Oyunçu')}<small>${lvl(p).icon} ${lvl(p).title}, ${p.wins} qələbə</small></span><strong>${p.points}</strong></div>`).join('')||'<p>Hələ tamamlanan oyun yoxdur.</p>'}</details>
  <details id="how" class="room" ${how?'open':''}><summary>Necə oynanır?</summary><p>Daş götür, sonra birini at. Daşları eyni rəngli ardıcıllıqlara, eyni rəqəmli qruplara və ya 7 cütə yığ. Sonra artıq daşı seçib “Bitir” bas.</p></details>`;
  if($('rn')){$('rn').value=typed;$('rp').value=pw}
  $('quick').onclick=async()=>{await ping();enter(await rpc('quick_join'))};
  if($('mk'))$('mk').onclick=async()=>{const a={p_server:server,p_name:$('rn').value.trim()||'Okey masası'},p=$('rp').value;enter(await(p?rpc('create_private',{...a,p_pass:p}):rpc('create_room',a)))};
  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{server=b.dataset.s;refresh()});
  document.querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>{const id=b.dataset.j;if(!b.hasAttribute('data-l'))return enter(await rpc('join_room',{rid:id}));const p=prompt('Otağın şifrəsi');if(p)enter(await rpc('join_private',{rid:id,p_pass:p}))});
+ document.querySelector('.bar div').onclick=profile;
+ if(document.querySelector('.bar img'))document.querySelector('.bar img').onclick=profile;
  $('out').onclick=()=>db.auth.signOut();
 }
 function enter(id){if(!id)return;room={id};hand=[];sel=null;refresh()}
+const RANKS=[[1,'Amator','🌱'],[3,'Həvəskar','🎲'],[5,'Təcrübəli','⭐'],[10,'Usta','🏅'],[20,'Ustad','💎'],[30,'Əfsanə','👑']];
+function lvl(p){const xp=(p?.games||0)*10+(p?.wins||0)*40,n=Math.floor((1+Math.sqrt(1+4*xp/25))/2),from=25*n*(n-1),to=25*n*(n+1),r=RANKS.filter(x=>n>=x[0]).at(-1);return{xp,n,to,pct:(xp-from)/(to-from)*100,title:r[1],icon:r[2]}}
+let levels={},lkey='';
+async function loadLevels(){const k=room.id+room.players;if(k===lkey)return;lkey=k;const {data}=await db.from('stats').select().in('uid',room.players);levels={};(data||[]).forEach(p=>levels[p.uid]=p);if(room?.players)table()}
+document.body.insertAdjacentHTML('beforeend','<dialog id="prof"></dialog>');
+async function profile(){const {data:p}=await db.from('stats').select().eq('uid',me.id).maybeSingle();
+ const {count}=await db.from('stats').select('uid',{count:'exact',head:true}).gt('points',p?.points||0);
+ const l=lvl(p),u=me.user_metadata||{},g=p?.games||0,w=p?.wins||0,d=$('prof');
+ d.innerHTML=`<div class="phead">${u.avatar_url?`<img src="${esc(u.avatar_url)}" alt="" referrerpolicy="no-referrer">`:''}<h2>${esc(u.full_name||'Oyunçu')}</h2><p>${l.icon} ${l.title}, səviyyə ${l.n}</p></div>
+ <div class="xp"><i style="width:${l.pct}%"></i></div><small>${l.xp} / ${l.to} EXP. Oyun +10, qələbə əlavə +40.</small>
+ <div class="nums">${[[g,'oyun'],[w,'qələbə'],[g?Math.round(w/g*100)+'%':'0%','qələbə faizi'],[p?.points||0,'xal'],[p?'#'+(count+1):'yoxdur','reytinq yeri']].map(x=>`<div><b>${x[0]}</b><small>${x[1]}</small></div>`).join('')}</div>
+ ${RANKS.map(r=>`<div class="step ${l.title===r[1]?'mine':l.n<r[0]?'off':''}"><span>${r[2]} ${r[1]}</span><small>səviyyə ${r[0]}</small></div>`).join('')}
+ <form method="dialog"><button>Bağla</button></form>`;
+ d.showModal()}
 let tkey='',t0=0,chatRoom=null,bubbles={};
 function addMsg(m){const p=document.createElement('p'),b=document.createElement('b');b.textContent=m.name+': ';p.append(b,m.body);$('log').append(p);$('log').scrollTop=1e6}
 async function chatSync(){$('chat').hidden=false;if(chatRoom===room.id)return;const id=chatRoom=room.id;$('log').textContent='';bubbles={};
@@ -155,11 +176,11 @@ $('snd').onclick=()=>{muted=!muted;$('snd').textContent=muted?'🔇':'🔊'};
 function sync(){slots=slots.map(t=>hand.includes(t)?t:null);hand.forEach(t=>{if(!slots.includes(t))slots[slots.indexOf(null)]=t})}
 async function act(a,t){beep(a==='discard'?220:420);if(await rpc('play',{rid:room.id,act:a,tile:t})){sel=null;refresh()}}
 function table(){
- sync();chatSync();
+ sync();chatSync();loadLevels();
  const r=room,s=r.players.indexOf(me.id),on=r.status==='playing',mine=on&&r.turn===s,prev=r.discards[(s+3)%4].at(-1);
  fx(r,mine);
  const seat=(o,pos)=>{const i=(s+o)%4,last=r.discards[i].at(-1);
-  return `<div class="seat ${pos} ${on&&r.turn===i?'turn':''}"><div class="av ${r.names[i]?'':'empty'}">${r.names[i]?esc([...r.names[i]][0].toUpperCase()):'+'}</div><span>${esc(r.names[i]||'Boş yer')}</span>${bubbles[r.players[i]]?`<div class="bub">${esc(bubbles[r.players[i]])}</div>`:''}<div class="pile" ${o===0?'id="pile"':o===3?'id="take"':''}>${last!=null?tile(last,'tabindex="-1"'):''}</div></div>`};
+  return `<div class="seat ${pos} ${on&&r.turn===i?'turn':''}"><div class="av ${r.names[i]?'':'empty'}">${r.names[i]?esc([...r.names[i]][0].toUpperCase()):'+'}</div><span>${esc(r.names[i]||'Boş yer')}</span>${r.names[i]?`<small>${lvl(levels[r.players[i]]).icon} ${lvl(levels[r.players[i]]).title}</small>`:''}${bubbles[r.players[i]]?`<div class="bub">${esc(bubbles[r.players[i]])}</div>`:''}<div class="pile" ${o===0?'id="pile"':o===3?'id="take"':''}>${last!=null?tile(last,'tabindex="-1"'):''}</div></div>`};
  $('app').innerHTML=`<div class="row"><button class="alt" id="back">Otaqdan çıx</button><b>${esc(r.name)}</b></div>
  <h2>${r.status==='waiting'?`Oyunçular gözlənilir: ${r.players.length}/4`:r.status==='done'?esc(r.winner):mine?'Sıra səndədir':'Rəqib oynayır'}</h2>
  <div class="board ${r.status==='waiting'?'wait':''}">${seat(2,'top')}${seat(3,'left')}${seat(1,'right')}${seat(0,'me')}
