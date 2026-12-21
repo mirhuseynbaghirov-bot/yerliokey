@@ -102,7 +102,15 @@ button.play{border:1px solid #e9b44c99;border-radius:24px;box-shadow:0 12px 32px
 input{background:#ffffff14;color:var(--ivory);border:1px solid #ffffff30}input::placeholder{color:#f6eed899}
 dialog[open]{animation:fade .3s ease}.bub{animation:fade .3s ease}
 @keyframes fade{from{opacity:0}}
-</style></head><body><main id="app"></main><section id="chat" hidden><div id="log" aria-live="polite"></div><div id="quicks"></div><form id="cf"><input id="ct" maxlength="120" placeholder="Mesaj yaz" aria-label="Mesaj" autocomplete="off"><button>Göndər</button></form></section><div id="msg" role="status"></div>
+main{padding-bottom:130px}#msg{bottom:120px;z-index:12}
+#nav{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:520px;margin:auto;z-index:10;display:grid;grid-template-columns:repeat(5,1fr);background:linear-gradient(#4a1c26,#1c0a0f);border:1.5px solid #c9a36a;border-radius:30px;box-shadow:0 14px 34px #000c;padding:6px}
+#nav[hidden]{display:none}#nav button{background:none;color:#c9b7ad;border:0;padding:4px 0;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+#nav b{display:grid;place-items:center;height:36px}#nav svg{width:30px;height:30px;fill:currentColor;transition:transform .3s}
+#nav button.act{color:#ffd97e}#nav .act svg{transform:translateY(-3px) scale(1.15);filter:drop-shadow(0 0 9px #ffd97e99)}
+#nav .mainbtn b{width:64px;height:64px;margin-top:-30px;border-radius:50%;background:radial-gradient(#7a2432,#3a1018);border:2px solid #c9a36a;box-shadow:0 0 0 5px #c9a36a22}#nav .mainbtn.act b{box-shadow:0 0 0 5px #ffd97e33,0 0 22px #ffd97e88}
+.ktile{width:30px;height:42px;border-radius:6px;background:#fff8e6;color:#b3243b;font:800 19px/24px 'Noto Serif Display',serif;text-align:center;transform:rotate(10deg);box-shadow:0 3px 0 #b3995f}.ktile i{display:block;font-size:9px;line-height:12px;font-style:normal}
+.lob.oyun #rooms{display:none}.lob.arena>:not(#rooms){display:none}
+</style></head><body><main id="app"></main><section id="chat" hidden><div id="log" aria-live="polite"></div><div id="quicks"></div><form id="cf"><input id="ct" maxlength="120" placeholder="Mesaj yaz" aria-label="Mesaj" autocomplete="off"><button>Göndər</button></form></section><nav id="nav" hidden><button data-tab="arena" class=""><b><svg viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M2 12c0-10 28-10 28 0v12c0 7-28 7-28 0zM6 12c0 5 20 5 20 0s-20-5-20 0zM6 24h4v-4a2 2 0 00-4 0zM14 26h4v-4a2 2 0 00-4 0zM22 24h4v-4a2 2 0 00-4 0z"/></svg></b>Arena</button><button data-tab="dost" class=""><b><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="10" r="5"/><circle cx="23" cy="11" r="4"/><path d="M2 28c0-14 18-14 18 0zM20 28c0-4-1-7-3-9 6-4 13 0 13 9z"/></svg></b>Dostlar</button><button data-tab="oyun" class="act mainbtn"><b><span class="ktile">7<i>●</i></span></b>Oyun</button><button data-tab="lider" class=""><b><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4h14v8a7 7 0 01-14 0zM5 6h3v7C5 12 4 9 5 6zM27 6h-3v7c3-1 4-4 3-7zM14 19h4v5h5v4H9v-4h5z"/></svg></b>Liderlər</button><button data-tab="profil" class=""><b><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="11" r="6"/><path d="M5 29c0-15 22-15 22 0z"/></svg></b>Profil</button></nav><div id="msg" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // BURANI DƏYİŞ (TUTORIAL.md, addım 3)
@@ -117,6 +125,7 @@ function tile(t,attr=''){
  if(t>=104)return `<button class="tile" ${attr} title="Saxta okey">★</button>`;
  const f=t>>1;return `<button class="tile c${f/13|0}" ${attr}>${f%13+1}</button>`}
 async function refresh(){
+ $('nav').hidden=!me||!!room;
  if(!room){$('chat').hidden=true;chatRoom=null}
  if(!me){$('app').innerHTML='<div class="hero"><h1>Yerli Okey</h1><p>Bizim masa, bizim oyun. Dostlarını çağır və daşları düz.</p><div class="word"><button class="tile c0" style="--r:-9deg;--d:0.0s">O</button><button class="tile c1" style="--r:-3deg;--d:0.12s">K</button><button class="tile c2" style="--r:4deg;--d:0.24s">E</button><button class="tile c3" style="--r:10deg;--d:0.36s">Y</button></div><button id="g"><b>G</b>Google ilə daxil ol</button><div class="feat"><div><b>Sürətli oyun</b>Bir toxunuşla boş yeri olan masaya otur.</div><div><b>Öz otağın</b>Otaq aç və dostlarını çağır.</div><div><b>Ədalətli masa</b>Daşların yalnız sənə görünür.</div></div><footer>Yerli Okey, Azərbaycanda hazırlanıb</footer></div>';
   document.querySelectorAll('.word .tile').forEach(t=>t.onclick=()=>{t.classList.toggle('flip');beep(500)});
@@ -133,23 +142,24 @@ async function refresh(){
  const {data:wal}=await db.from('wallets').select().maybeSingle();
  const wait=wal?.claimed_at?Date.parse(wal.claimed_at)+864e5-Date.now():0;
  if(room||['rn','rp'].includes(document.activeElement?.id))return;const pw=$('rp')?.value||'',board=$('lb')?.open;
+ if(tab==='lider')return leaders(top);if(tab==='dost')return friendsPage();if(tab==='profil')return profile();
  const count=s=>(data||[]).filter(r=>r.server===s).reduce((n,r)=>n+r.players.length,0);
- $('app').innerHTML=`<header class="bar">${u.avatar_url?`<img src="${esc(u.avatar_url)}" alt="" referrerpolicy="no-referrer">`:''}<div><b>${esc(u.full_name||'Oyunçu')}</b><small>${lvl(my).icon} ${lvl(my).title}, səviyyə ${lvl(my).n}</small><span class="xp"><i style="width:${lvl(my).pct}%"></i></span></div><strong class="gold">🪙 ${wal?.coins||0}</strong><button id="out">Çıxış</button></header>
+ $('app').innerHTML=`<div class="lob ${tab}"><header class="bar">${u.avatar_url?`<img src="${esc(u.avatar_url)}" alt="" referrerpolicy="no-referrer">`:''}<div><b>${esc(u.full_name||'Oyunçu')}</b><small>${lvl(my).icon} ${lvl(my).title}, səviyyə ${lvl(my).n}</small><span class="xp"><i style="width:${lvl(my).pct}%"></i></span></div><strong class="gold">🪙 ${wal?.coins||0}</strong><button id="out">Çıxış</button></header>
  <button id="gift" class="gift" ${wait>0?'disabled':''}>${wait>0?`🎁 Növbəti hədiyyə ${Math.floor(wait/36e5)} saat ${Math.ceil(wait%36e5/6e4)%60} dəqiqəyə`:'🎁 Gündəlik 1000 qızılını götür'}</button>
  <button id="quick" class="play"><span class="fan"><i class="c0">7</i><i class="c2">8</i><i class="c1">9</i></span><strong>Sürətli oyna</strong><small>Giriş 500 qızıl, qalib 1000 alır</small></button>
  <div class="soon"><b>101</b><span>101 Okey<small>Hazırlanır</small></span></div>
  
- ${server?`<h3>Açıq otaqlar</h3><div class="row"><input id="rn" maxlength="30" placeholder="Otağın adı" aria-label="Otağın adı"><input id="rp" maxlength="30" placeholder="Şifrə (istəyə bağlı)" aria-label="Şifrə" autocomplete="off"><button id="mk">Otaq yarat</button></div>
+ <div id="rooms">${server?`<h3>Açıq otaqlar</h3><div class="row"><input id="rn" maxlength="30" placeholder="Otağın adı" aria-label="Otağın adı"><input id="rp" maxlength="30" placeholder="Şifrə (istəyə bağlı)" aria-label="Şifrə" autocomplete="off"><button id="mk">Otaq yarat</button></div>
  ${list.map(r=>`<div class="room"><span>${r.locked?'🔒 ':''}${esc(r.name)}<small class="dots">${'●'.repeat(r.players.length)}${'○'.repeat(4-r.players.length)}</small></span><button data-j="${r.id}" ${r.locked?'data-l':''}>Otur</button></div>`).join('')||'<div class="room">Açıq otaq yoxdur. Birincisini sən yarat.</div>'}`:''}
- <details id="lb" class="room" ${board?'open':''}><summary>🏆 Ən yaxşı 10 oyunçu</summary>${(top||[]).map((p,i)=>`<div class="rank ${p.uid===me.id?'mine':''}"><b>${['🥇','🥈','🥉'][i]||i+1}</b>${p.avatar?`<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer">`:''}<span>${esc(p.name||'Oyunçu')}<small>${lvl(p).icon} ${lvl(p).title}, ${p.wins} qələbə</small></span><strong>${p.points}</strong></div>`).join('')||'<p>Hələ tamamlanan oyun yoxdur.</p>'}</details>
- <details id="how" class="room" ${how?'open':''}><summary>Necə oynanır?</summary><p>Daş götür, sonra birini at. Daşları eyni rəngli ardıcıllıqlara, eyni rəqəmli qruplara və ya 7 cütə yığ. Sonra artıq daşı seçib “Bitir” bas.</p></details>`;
+ </div>
+ <details id="how" class="room" ${how?'open':''}><summary>Necə oynanır?</summary><p>Daş götür, sonra birini at. Daşları eyni rəngli ardıcıllıqlara, eyni rəqəmli qruplara və ya 7 cütə yığ. Sonra artıq daşı seçib “Bitir” bas.</p></details></div>`;
  if($('rn')){$('rn').value=typed;$('rp').value=pw}
  $('quick').onclick=async()=>{await ping();enter(await rpc('quick_join'))};
  if($('mk'))$('mk').onclick=async()=>{const a={p_server:server,p_name:$('rn').value.trim()||'Okey masası'},p=$('rp').value;enter(await(p?rpc('create_private',{...a,p_pass:p}):rpc('create_room',a)))};
  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{server=b.dataset.s;refresh()});
  document.querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>{const id=b.dataset.j;if(!b.hasAttribute('data-l'))return enter(await rpc('join_room',{rid:id}));const p=prompt('Otağın şifrəsi');if(p)enter(await rpc('join_private',{rid:id,p_pass:p}))});
- document.querySelector('.bar div').onclick=profile;
- if(document.querySelector('.bar img'))document.querySelector('.bar img').onclick=profile;
+ document.querySelector('.bar div').onclick=()=>go('profil');
+ if(document.querySelector('.bar img'))document.querySelector('.bar img').onclick=()=>go('profil');
  $('gift').onclick=async()=>{if(await rpc('daily')){beep(988,.3);say('+1000 qızıl');refresh()}};
  $('out').onclick=()=>db.auth.signOut();
 }
@@ -161,13 +171,14 @@ async function loadLevels(){const k=room.id+room.players;if(k===lkey)return;lkey
 document.body.insertAdjacentHTML('beforeend','<dialog id="prof"></dialog>');
 async function profile(){const {data:p}=await db.from('stats').select().eq('uid',me.id).maybeSingle();
  const {count}=await db.from('stats').select('uid',{count:'exact',head:true}).gt('points',p?.points||0);
- const l=lvl(p),u=me.user_metadata||{},g=p?.games||0,w=p?.wins||0,d=$('prof');
+ const l=lvl(p),u=me.user_metadata||{},g=p?.games||0,w=p?.wins||0,d=$('app');if(room||tab!=='profil')return;
  d.innerHTML=`<div class="phead">${u.avatar_url?`<img src="${esc(u.avatar_url)}" alt="" referrerpolicy="no-referrer">`:''}<h2>${esc(u.full_name||'Oyunçu')}</h2><p>${l.icon} ${l.title}, səviyyə ${l.n}</p></div>
  <div class="xp"><i style="width:${l.pct}%"></i></div><small>${l.xp} / ${l.to} EXP. Oyun +10, qələbə əlavə +40.</small>
  <div class="nums">${[[g,'oyun'],[w,'qələbə'],[g?Math.round(w/g*100)+'%':'0%','qələbə faizi'],[p?.points||0,'xal'],[p?'#'+(count+1):'yoxdur','reytinq yeri']].map(x=>`<div><b>${x[0]}</b><small>${x[1]}</small></div>`).join('')}</div>
  ${RANKS.map(r=>`<div class="step ${l.title===r[1]?'mine':l.n<r[0]?'off':''}"><span>${r[2]} ${r[1]}</span><small>səviyyə ${r[0]}</small></div>`).join('')}
- <form method="dialog"><button>Bağla</button></form>`;
- d.showModal()}
+ <button class="alt" id="out" style="width:100%;margin-top:14px">Hesabdan çıx</button>`;
+ $('out').onclick=()=>db.auth.signOut();
+}
 let tkey='',t0=0,chatRoom=null,bubbles={};
 function addMsg(m){const p=document.createElement('p'),b=document.createElement('b');b.textContent=m.name+': ';p.append(b,m.body);$('log').append(p);$('log').scrollTop=1e6}
 async function chatSync(){$('chat').hidden=false;if(chatRoom===room.id)return;const id=chatRoom=room.id;$('log').textContent='';bubbles={};
@@ -233,8 +244,22 @@ function drag(e,el){
  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
 }
 let view='';
-new MutationObserver(()=>{const a=$('app'),v=a.querySelector('.hero')?'login':a.querySelector('.board')?'table':'lobby';
+new MutationObserver(()=>{const a=$('app'),v=a.querySelector('.hero')?'login':a.querySelector('.board')?'table':tab;
  if(v!==view){view=v;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)a.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'})}}).observe($('app'),{childList:true});
+let tab='oyun';
+function go(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('act',b.dataset.tab===t));scrollTo(0,0);refresh()}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+function leaders(top){$('app').innerHTML=`<h2>🏆 Ən yaxşı 10 oyunçu</h2>${(top||[]).map((p,i)=>`<div class="rank ${p.uid===me.id?'mine':''}"><b>${['🥇','🥈','🥉'][i]||i+1}</b>${p.avatar?`<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer">`:''}<span>${esc(p.name||'Oyunçu')}<small>${lvl(p).icon} ${lvl(p).title}, ${p.wins} qələbə</small></span><strong>${p.points}</strong></div>`).join('')||'<p>Hələ tamamlanan oyun yoxdur. İlk çempion sən ol.</p>'}`}
+async function friendsPage(){const [{data:code},{data:list,error}]=await Promise.all([db.rpc('hello'),db.rpc('my_friends')]);
+ if(room||tab!=='dost'||document.activeElement?.id==='fc')return;
+ $('app').innerHTML=`<h2>Dostlar</h2><div class="room"><span>Sənin kodun<small>${esc(code||'...')}</small></span><button id="copy">Kopyala</button></div>
+ <div class="row"><input id="fc" maxlength="8" placeholder="Dostun kodu" aria-label="Dostun kodu"><button id="add">Əlavə et</button></div>
+ ${error?'<p>Dostlar yüklənmədi. yenileme7.sql işə salınmayıb ola bilər.</p>':(list||[]).map(f=>`<div class="room"><span>${f.online?'🟢':'⚪'} ${esc(f.name||'Oyunçu')}<small>${f.online?f.room?'Masada gözləyir':'Onlayndır':'Oflayn'}</small></span><div>${f.room?`<button data-join="${f.room}">Qoşul</button> `:''}<button data-del="${f.id}" aria-label="Sil">✕</button></div></div>`).join('')||'<p>Kodunu dostuna göndər və ya onun kodunu yaz.</p>'}`;
+ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(code);say('Kod kopyalandı')}catch{say(code)}};
+ $('add').onclick=async()=>{if(await rpc('add_friend',{p_code:$('fc').value})){$('fc').blur();say('Dost əlavə edildi');friendsPage()}};
+ document.querySelectorAll('[data-join]').forEach(b=>b.onclick=async()=>enter(await rpc('join_room',{rid:b.dataset.join})));
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('Dostluqdan silinsin?')&&await rpc('remove_friend',{p_id:b.dataset.del}))friendsPage()})}
+setInterval(()=>{if(me){db.rpc('hello').then(()=>{});if(!room&&tab==='dost')friendsPage()}},10000);
 db.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{
  const u=session?.user||null;if(u?.id===me?.id&&$('app').innerHTML)return;
  me=u;room=null;
