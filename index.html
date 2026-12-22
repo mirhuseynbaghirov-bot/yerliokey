@@ -242,14 +242,14 @@ async function refresh(){
   const h=data.status==='waiting'?[]:await rpc('my_hand',{rid:id})||[];
   if(room?.id!==id)return;
   room=data;hand=[...hand.filter(t=>h.includes(t)),...h.filter(t=>!hand.includes(t))];return table()}
- let q=db.from('rooms').select().eq('status','waiting').order('created_at');
-  const {data=[]}=await q;if(room)return;
+ if(tab==='dost')return friendsPage();if(tab==='profil')return profile();
+ if(tab==='lider'){const {data:top}=await db.from('stats').select().order('points',{ascending:false}).limit(10);if(!room&&tab==='lider')leaders(top);return}
+ const [{data},{data:my},{data:wal}]=await Promise.all([db.from('rooms').select().eq('status','waiting').order('created_at'),db.from('stats').select().eq('uid',me.id).maybeSingle(),db.from('wallets').select().maybeSingle()]);
+ if(room||(tab!=='oyun'&&tab!=='arena'))return;
  const typed=$('rn')?.value||'',how=$('how')?.open,u=me.user_metadata||{},list=data||[];
- const [{data:top},{data:my}]=await Promise.all([db.from('stats').select().order('points',{ascending:false}).limit(10),db.from('stats').select().eq('uid',me.id).maybeSingle()]);
- const {data:wal}=await db.from('wallets').select().maybeSingle();
  const wait=wal?.claimed_at?Date.parse(wal.claimed_at)+864e5-Date.now():0;
  if(room||['rn','rp'].includes(document.activeElement?.id))return;const pw=$('rp')?.value||'',board=$('lb')?.open;
- if(tab==='lider')return leaders(top);if(tab==='dost')return friendsPage();if(tab==='profil')return profile();
+
  const count=s=>(data||[]).filter(r=>r.server===s).reduce((n,r)=>n+r.players.length,0);
  $('app').innerHTML=`<div class="lob ${tab}"><header class="bar">${u.avatar_url?`<img src="${esc(u.avatar_url)}" alt="" referrerpolicy="no-referrer">`:''}<div><b>${esc(u.full_name||'Oyunçu')}</b><small>${lvl(my).icon} ${lvl(my).title}, səviyyə ${lvl(my).n}</small><span class="xp"><i style="width:${lvl(my).pct}%"></i></span></div><strong class="gold">🪙 ${wal?.coins||0}</strong><button id="out">Çıxış</button></header>
  <button id="gift" class="gift" ${wait>0?'disabled':''}>${wait>0?`🎁 Növbəti hədiyyə ${Math.floor(wait/36e5)} saat ${Math.ceil(wait%36e5/6e4)%60} dəqiqəyə`:'🎁 Gündəlik 1000 qızılını götür'}</button>
@@ -433,9 +433,10 @@ function table101(){
 }
 let view='';
 new MutationObserver(()=>{const a=$('app'),v=a.querySelector('.hero')?'login':a.querySelector('.board')?'table':tab;
- if(v!==view){view=v;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)a.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'})}}).observe($('app'),{childList:true});
-let tab='oyun';
-function go(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('act',b.dataset.tab===t));scrollTo(0,0);refresh()}
+ if(v!==view){view=v;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)a.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:150,easing:'ease-out'})}}).observe($('app'),{childList:true});
+let tab='oyun',pages={};
+// əvvəl açılmış bölmə dərhal göstərilir, məlumat arxa planda yenilənir
+function go(t){const a=$('app');if(t!==tab){if(a.firstChild&&!$('load'))pages[tab]=[...a.childNodes];if(pages[t])a.replaceChildren(...pages[t]);else a.innerHTML='<p id="load">Yüklənir…</p>'}tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('act',b.dataset.tab===t));scrollTo(0,0);refresh()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 function leaders(top){$('app').innerHTML=`<h2>🏆 Ən yaxşı 10 oyunçu</h2>${(top||[]).map((p,i)=>`<div class="rank ${p.uid===me.id?'mine':''}"><b>${['🥇','🥈','🥉'][i]||i+1}</b>${p.avatar?`<img src="${esc(p.avatar)}" alt="" referrerpolicy="no-referrer">`:''}<span>${esc(p.name||'Oyunçu')}<small>${lvl(p).icon} ${lvl(p).title}, ${p.wins} qələbə</small></span><strong>${p.points}</strong></div>`).join('')||'<p>Hələ tamamlanan oyun yoxdur. İlk çempion sən ol.</p>'}`}
 async function friendsPage(){const [{data:code},{data:list,error}]=await Promise.all([db.rpc('hello'),db.rpc('my_friends')]);
@@ -450,7 +451,7 @@ async function friendsPage(){const [{data:code},{data:list,error}]=await Promise
 setInterval(()=>{if(me){db.rpc('hello').then(()=>{});if(!room&&tab==='dost')friendsPage()}},10000);
 db.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{
  const u=session?.user||null;if(u?.id===me?.id&&$('app').innerHTML&&!$('seo'))return;
- me=u;room=null;
+ me=u;room=null;pages={};
  if(chan){db.removeChannel(chan);chan=null}
  if(me){
   chan=db.channel('r').on('postgres_changes',{event:'*',schema:'public',table:'rooms'},()=>refresh()).subscribe();
