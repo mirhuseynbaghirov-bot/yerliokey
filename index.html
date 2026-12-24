@@ -655,4 +655,34 @@ body:has(.board) #app .rack+.row button::before,body:has(.board) #app .rack+.row
 @keyframes pick{50%{filter:brightness(1.08) drop-shadow(0 0 6px #5ff2c4)}}
 @media (prefers-reduced-motion:reduce){body:has(.board) *,body:has(.board) *::before{animation:none!important}}
 </style>
+<style id="fix101">
+body:has(#sum){background-size:64px,64px,64px,64px,48px,auto}
+body:has(#sum) #app:has(#sum){overflow-y:auto;gap:0}
+body:has(#sum) #app:has(#sum)>*{flex-shrink:0}
+body:has(#sum) #app:has(#sum)>.row:first-child b{font-size:13px}
+body:has(#sum) #app:has(#sum) h2{font-size:13px;padding:0 12px;margin:3px auto 0}
+body:has(#sum) #app:has(#sum) h2::before,body:has(#sum) #app:has(#sum) h2::after{width:13px;height:16px}
+body:has(#sum) #app:has(#sum)>.board{flex:1 0 270px;min-height:270px;border-width:9px;margin:6px 0 4px;padding:3px;gap:2px}
+body:has(#sum) #app .board::before{background-size:44px}
+body:has(#sum) #app .board .av{width:30px;height:30px;font-size:14px}
+body:has(#sum) #app .board .av::before{inset:-5px}
+body:has(#sum) #app .board .seat span{margin-top:3px;font-size:10px;line-height:14px;padding:0 6px}
+body:has(#sum) #app .board .seat small{font-size:9px;line-height:11px;margin:0}
+body:has(#sum) #app .board .pile{width:28px;min-height:34px;height:34px;margin-top:2px}
+body:has(#sum) #app .board .pile .tile{width:26px;height:32px;font-size:14px}
+body:has(#sum) #app .board .mid{font-size:9px;gap:5px}
+body:has(#sum) #app .board .mid .tile{width:28px;height:40px;font-size:16px;margin-top:1px}
+body:has(#sum) #app .board #deck{width:40px;min-height:50px;height:50px;font-size:17px;padding-top:6px;background-size:9px,24px,auto}
+body:has(#sum) #app .board #deck small{font-size:8px}
+body:has(#sum) #app:has(#sum)>.melds{margin:2px 0;padding:3px 6px;min-height:0;max-height:92px;overflow:auto;gap:3px 6px;border-radius:8px}
+body:has(#sum) #app:has(#sum)>.sum{margin:1px 0;font-size:12px;min-height:0;line-height:16px}
+body:has(#sum) #app:has(#sum)>.rack{margin:2px -4px 4px;padding:10px 4px 9px;gap:4px 2px}
+body:has(#sum) #app .rack .slot{height:46px}
+body:has(#sum) #app .rack .tile{height:43px;font-size:clamp(15px,4.8vw,21px)}
+body:has(#sum) #app .rack .tile::after{font-size:8px;line-height:9px}
+body:has(#sum) #app:has(#sum)>.rack~.row{display:flex;flex-wrap:nowrap;justify-content:center;gap:6px;margin:3px 0 0}
+body:has(#sum) #app .rack~.row button{flex:1;max-width:140px;min-height:36px;height:36px;margin:0;padding:0 4px;white-space:nowrap;font-size:13px;border-radius:6px;border:1px solid #f7e2a4;color:#fff1c9;background:linear-gradient(180deg,#a52b40,#5a0f20);box-shadow:inset 0 0 0 2px #3d0914,inset 0 0 0 3px #d9b26699,0 2px 0 #2b0610!important}
+body:has(#sum) #app #s1,body:has(#sum) #app #s2{background:linear-gradient(180deg,#27447c,#0e1c42)!important}
+body:has(#sum) #app .rack~.row button:disabled{opacity:.45}
+</style>
 </body></html>
