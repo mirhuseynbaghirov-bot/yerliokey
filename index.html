@@ -575,4 +575,52 @@ db.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{
 </script>
 <script src="/bot.js"></script>
 <script src="/yeni.js"></script>
+<style id="oyun-premium">
+/* yalnız oyun ekranı: hər qayda .board olan səhnəyə bağlıdır */
+body:has(.board){--g:#d9b266;--g2:#f7e2a4;background:radial-gradient(120% 70% at 50% 0,#15324a,#0a1220 70%)}
+body:has(.board) #app:has(.board){padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
+body:has(.board) #app:has(.board)>.row:first-child{justify-content:space-between;align-items:center;gap:8px;padding:0 54px 0 0}
+body:has(.board) #app:has(.board)>.row:first-child b{flex:1;min-width:0;text-align:center;font-size:15px;color:#f6eed8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:has(.board) #app #back,body:has(.board) #snd{min-height:42px;border-radius:14px;background:linear-gradient(180deg,#ffffff1f,#ffffff08);border:1px solid #d9b26666;color:#f6eed8;font-size:14px}
+body:has(.board) #snd{width:44px;height:42px;padding:0}
+body:has(.board) #app:has(.board) h2{align-self:center;font-size:16px;line-height:1.2;color:var(--g2);padding:4px 20px;border-radius:99px;border:1px solid #d9b26655;background:linear-gradient(90deg,#d9b2660a,#d9b2662e,#d9b2660a);text-align:center}
+body:has(.board) #app:has(.board)>.board{border:7px solid transparent;border-radius:30px;grid-template-rows:auto minmax(0,1fr) auto;gap:4px;padding:8px 6px 6px;
+ background:radial-gradient(ellipse at 50% 45%,#16825f,#0b5841 55%,#042b21) padding-box,linear-gradient(145deg,#f7e2a4,#8a6327 28%,#e4bf72 52%,#6e4a1c 76%,#f1d58f) border-box;
+ box-shadow:inset 0 0 0 1px #d9b266aa,inset 0 0 0 6px #0002,inset 0 0 0 7px #d9b26644,inset 0 0 40px #0008,0 14px 30px #000b}
+body:has(.board) #app .board .seat{padding:2px;background:none}
+body:has(.board) #app .board .av{width:40px;height:40px;font-size:19px;color:#3a2704;background:radial-gradient(circle at 35% 28%,#fff0c4,#dfb45c 62%,#a4762c);border:2px solid #fff4d6;box-shadow:0 0 0 2px #7a561f,0 6px 12px #0008}
+body:has(.board) #app .board .seat span{display:block;width:fit-content;max-width:100%;margin:5px auto 0;padding:1px 10px;border-radius:99px;background:#021a14b3;border:1px solid #d9b26644;font-size:12px;font-weight:600;color:#fff6de}
+body:has(.board) #app .board .seat small{display:block;font-size:10px;color:#bfe0cf;margin-top:1px}
+body:has(.board) #app .board .seat.turn .av{box-shadow:0 0 0 3px #5ff2c4,0 0 18px #5ff2c4aa}
+body:has(.board) #app .board .seat.turn span{border-color:#5ff2c4}
+body:has(.board) #app .board .seat.me{display:flex;justify-content:center;align-items:center;gap:12px}
+body:has(.board) #app .board .seat.me>span,body:has(.board) #app .board .seat.me>small{display:none}
+body:has(.board) #app .board .seat.me .av{margin:0}
+body:has(.board) #app .board .pile{width:40px;min-height:50px;margin:3px auto 0;border:1px dashed #d9b26688;border-radius:9px;background:#00000026}
+body:has(.board) #app .board .seat.me .pile{margin:0}
+body:has(.board) #app .board .mid{gap:8px;align-items:flex-end;align-self:center;color:var(--g2);font-size:11px}
+body:has(.board) #app .board .mid .tile{width:36px;height:52px;font-size:20px;margin-top:4px}
+body:has(.board) #app .board #deck{width:50px;min-height:68px;padding:2px;border-radius:10px;border:2px solid var(--g);color:var(--g2);font:800 22px 'Noto Serif Display',serif;background:linear-gradient(155deg,#8a2a42,#451020);box-shadow:0 3px 0 #e9dbb5,0 6px 0 #8f713d,0 12px 14px #0008!important;opacity:1}
+body:has(.board) #app .board #deck small{display:block;font:600 10px system-ui}
+body:has(.board) #app .board #deck:not(:disabled){box-shadow:0 0 0 3px #5ff2c4,0 6px 0 #8f713d,0 0 18px #5ff2c4aa!important}
+body:has(.board) #app .timer{height:4px;border-radius:9px;overflow:hidden}
+body:has(.board) #app:has(.board)>.rack{margin:4px -4px 8px;padding:7px 4px 6px;gap:6px 2px;border-radius:16px;border:1px solid var(--g);background:repeating-linear-gradient(91deg,#0000 0 19px,#2a10061f 20px 22px),linear-gradient(180deg,#8d532d,#5b2d18 60%,#3d1b0e);box-shadow:inset 0 1px 0 #ffe3b066,0 6px 0 #2c130a,0 14px 22px #000a}
+body:has(.board) #app .rack .slot{height:62px;border-bottom:4px solid #2a1006aa;border-radius:4px}
+body:has(.board) #app .rack .tile{height:58px;border-radius:7px;font-size:clamp(20px,6.2vw,30px);transition:transform .15s}
+body:has(.board) #app .tile:not(.sel,.new,.okey){background:linear-gradient(170deg,#fffefa 0,#fbf3dc 58%,#e9d7ab);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 3px #b3955640,0 2px 0 #d5bd84,0 4px 0 #9a7a42,0 7px 8px #0007}
+body:has(.board) #app:has(.board)>.rack+.row{gap:8px;flex-wrap:nowrap}
+body:has(.board) #app .rack+.row button{flex:1;max-width:130px;min-height:48px;border-radius:15px;font-size:16px;font-weight:700;border:1px solid #fff0b8;color:#2d1d02;background:linear-gradient(180deg,#fbe7ab,#e2b654 55%,#c99535);box-shadow:inset 0 1px 0 #fff8,0 3px 0 #7d5819,0 8px 14px #0007!important}
+body:has(.board) #app .rack+.row #sort{color:#f6eed8;border-color:#d9b26688;background:linear-gradient(180deg,#2a4055,#162334);box-shadow:0 3px 0 #0a121c,0 8px 14px #0007!important}
+body:has(.board) #app .rack+.row button:disabled{opacity:.45;filter:saturate(.6)}
+body:has(.board) #app .rack+.row button:active:not(:disabled){transform:translateY(2px)}
+body:has(.board) #app:has(.board)>p{display:none}
+@media (max-height:700px){
+ body:has(.board) #app .board .av{width:32px;height:32px;font-size:15px}
+ body:has(.board) #app .board .seat small{display:none}
+ body:has(.board) #app .board .pile{min-height:40px}
+ body:has(.board) #app .rack .slot{height:52px}
+ body:has(.board) #app .rack .tile{height:48px}
+}
+@media (prefers-reduced-motion:reduce){body:has(.board) #app *{transition:none!important}}
+</style>
 </body></html>
