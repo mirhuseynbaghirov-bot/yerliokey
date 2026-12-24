@@ -343,7 +343,7 @@ async function profile(){const {data:p}=await db.from('stats').select().eq('uid'
  $('out').onclick=()=>db.auth.signOut();
 }
 let tkey='',t0=0,chatRoom=null,bubbles={};
-function addMsg(m){const p=document.createElement('p'),b=document.createElement('b');b.textContent=m.name+': ';p.append(b,m.body);$('log').append(p);$('log').scrollTop=1e6}
+function addMsg(m){if(m.body.startsWith('!yeni:'))return;const p=document.createElement('p'),b=document.createElement('b');b.textContent=m.name+': ';p.append(b,m.body);$('log').append(p);$('log').scrollTop=1e6}
 async function chatSync(){$('chat').hidden=false;if(chatRoom===room.id)return;const id=chatRoom=room.id;$('log').textContent='';bubbles={};
  const {data}=await db.from('messages').select().eq('room_id',id).order('id',{ascending:false}).limit(30);
  if(chatRoom===id)(data||[]).reverse().forEach(addMsg)}
@@ -351,7 +351,7 @@ async function send(body){if(!room||!body)return false;const {error}=await db.fr
 ['👏 Halal olsun','⏳ Tez ol','😂','🔥','Salam','Uğurlar'].forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>send(t);$('quicks').append(b)});
 $('cf').onsubmit=async e=>{e.preventDefault();if(await send($('ct').value.trim()))$('ct').value=''};
 db.channel('chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},({new:m})=>{
- if(!room||m.room_id!==chatRoom)return;addMsg(m);bubbles[m.uid]=m.body;beep(660);if(room.players)table();
+ if(!room||m.room_id!==chatRoom)return;if(m.body.startsWith('!yeni:'))return;addMsg(m);bubbles[m.uid]=m.body;beep(660);if(room.players)table();
  setTimeout(()=>{if(bubbles[m.uid]===m.body){delete bubbles[m.uid];if(room?.players)table()}},4000)}).subscribe();
 const ping=()=>me&&db.rpc('ping',{rid:room?.id??null}).then(()=>{});
 setInterval(ping,5000);
@@ -413,7 +413,7 @@ document.addEventListener('visibilitychange',()=>{if(started)music()});
 const centre=r=>`<div class="lbl">Göstərici<br>${tile(r.indicator,'tabindex="-1"')}</div><div class="lbl">Okey<br>${tile(okeyOf(r.indicator)*2,'tabindex="-1"')}</div>`;
 let skey='',newT=null,had=[];
 function sync(){const big=room.variant==='101',k=big?room.id+':'+room.g101?.hand:'okey';
- if(k!==skey){skey=k;slots=Array(big?39:26).fill(null);sel=null}
+ if(k!==skey){skey=k;slots=Array(big?33:20).fill(null);sel=null}
  const fresh=slots.every(t=>t==null),added=hand.filter(t=>!had.includes(t));
  if(fresh)newT=null;else if(added.length===1)newT=added[0];had=[...hand];
  slots=slots.map(t=>hand.includes(t)?t:null);hand.forEach(t=>{if(!slots.includes(t))slots[big&&!fresh?slots.lastIndexOf(null):slots.indexOf(null)]=t})}
@@ -429,7 +429,7 @@ function table(){
  <h2>${r.status==='waiting'?`Oyunçular gözlənilir: ${r.players.length}/${r.size}${r.variant==='101'?`<small>${rulesText(r)}</small>`:''}`:r.status==='done'?esc(r.winner)+(r.winner.includes('qalib')?(r.turn===s?' 🪙 +1000':' 🪙 −500'):''):mine?'Sıra səndədir':'Rəqib oynayır'}</h2>
  <div class="board ${r.status==='waiting'?'wait':''}">${board(seat)}
  <div class="mid">${r.status==='waiting'?'<div><div class="mix"><i></i><i></i><i></i><i></i></div><button id="inv">Dostu çağır</button></div>':`${centre(r)}<button id="deck" ${mine&&!r.drawn?'':'disabled'}>${r.deck_count}<small>yığın</small></button>`}</div></div>
- ${r.status==='waiting'?'':`<div class="rack">${slots.map((t,i)=>`<div class="slot" data-i="${i}">${t==null?'':tile(t,`data-t="${t}"`)}</div>`).join('')}</div>
+ ${r.status==='waiting'?'':`<div class="rack" style="--cols:${cols()}">${slots.map((t,i)=>`<div class="slot" data-i="${i}">${t==null?'':tile(t,`data-t="${t}"`)}</div>`).join('')}</div>
  <div class="row"><button class="alt" id="sort">Düz</button><button id="discard" ${mine&&r.drawn?'':'disabled'}>Daşı at</button><button id="finish" ${mine&&r.drawn?'':'disabled'}>Bitir</button></div>
  <p>Daşı sürüklə. Atmaq üçün öz yerinə burax. Götürmək üçün soldakı daşa toxun.</p>`}`;
  if(on){const k=r.id+r.turn+r.turn_at;if(k!==tkey){tkey=k;t0=Date.now()}
@@ -477,10 +477,12 @@ function meld(a,k){const n=a.length,f=a.map(t=>face(t,k)),real=f.filter(x=>x>=0)
  for(const g of [f,[...f].reverse()]){let col,st,ok=true;g.forEach((x,i)=>{if(x<0)return;const c=x/13|0,v=x%13+1-i;if(col===undefined){col=c;st=v}else if(c!==col||v!==st)ok=false});
   if(ok&&col!==undefined&&st>=1&&st+n-1<=13){const sum=n*st+n*(n-1)/2;if(!best||sum>best.sum)best={t:'run',sum}}}
  return best}
-function segments(k){const out=[];let cur=[];slots.forEach((t,i)=>{if(t!=null)cur.push(t);if(t==null||i%13===12){if(cur.length>1){const m=meld(cur,k);if(m)out.push({...m,tiles:cur})}cur=[]}});return out}
-function place(groups){slots=Array(39).fill(null);let c=0;const rest=[];
- groups.forEach(g=>{if(c%13+g.length>13)c+=13-c%13;if(c+g.length>39){rest.push(...g);return}g.forEach(t=>slots[c++]=t);if(c%13)c++});
- const used=new Set(slots);let i=38;hand.filter(t=>!used.has(t)).reverse().forEach(t=>{while(slots[i]!=null)i--;slots[i]=t});table()}
+function segments(k){const out=[];let cur=[];slots.forEach((t,i)=>{if(t!=null)cur.push(t);if(t==null||i%cols()===cols()-1){if(cur.length>1){const m=meld(cur,k);if(m)out.push({...m,tiles:cur})}cur=[]}});return out}
+const cols=()=>room.variant==='101'?11:10;
+function place(groups){const w=cols();slots=Array(3*w).fill(null);let c=0;const rest=[];
+  groups=groups.flatMap(g=>g.length>w?[g.slice(0,g.length>>1),g.slice(g.length>>1)]:[g]);
+ groups.forEach(g=>{if(c%w+g.length>w)c+=w-c%w;if(c+g.length>3*w){rest.push(...g);return}g.forEach(t=>slots[c++]=t);if(c%w)c++});
+ const used=new Set(slots);let i=3*w-1;hand.filter(t=>!used.has(t)).reverse().forEach(t=>{while(slots[i]!=null)i--;slots[i]=t});table()}
 function arrange(pairs){const k=okeyOf(room.indicator),wild=hand.filter(t=>face(t,k)<0),norm=hand.filter(t=>face(t,k)>=0);
  if(pairs){const by={},out=[],single=[];norm.forEach(t=>(by[face(t,k)]??=[]).push(t));
   Object.values(by).forEach(v=>{while(v.length>1)out.push(v.splice(0,2));single.push(...v)});
@@ -510,7 +512,7 @@ function table101(){
  <h2>${head}</h2>
  <div class="board">${board(seat)}<div class="mid">${centre(r)}<button id="deck" ${mine&&!r.drawn?'':'disabled'}>${r.deck_count}<small>yığın</small></button></div></div>
  ${on?'<div class="melds">'+(g.melds.map((m,i)=>`<div class="meld" data-m="${i}">${m.tiles.map(t=>tl(t,'tabindex="-1"')).join('')}</div>`).join('')||'<small>Masada hələ per yoxdur</small>')+'</div>':''}
- ${on?`<div class="sum" id="sum"></div><div class="rack">${slots.map((t,i)=>`<div class="slot" data-i="${i}">${t==null?'':tl(t,`data-t="${t}"`)}</div>`).join('')}</div>
+ ${on?`<div class="sum" id="sum"></div><div class="rack" style="--cols:${cols()}">${slots.map((t,i)=>`<div class="slot" data-i="${i}">${t==null?'':tl(t,`data-t="${t}"`)}</div>`).join('')}</div>
  <div class="row"><button class="alt" id="s1">Seri düz</button><button class="alt" id="s2">Cüt düz</button></div>
  <div class="row"><button id="o1" ${ready?'':'disabled'}>${g.open[s]?'Seri əlavə et':'Seri aç'}</button><button id="o2" ${ready?'':'disabled'}>${g.open[s]?'Cüt əlavə et':'Cüt aç'}</button><button id="discard" ${ready?'':'disabled'}>Daşı at</button>${mine&&g.took!=null?'<button class="alt" id="ret">Daşı geri qoy</button>':''}</div>
  <p>Perlərin arasında boş yer saxla. İşləmək və ya okeyi almaq üçün daşı seç, sonra masadakı perə toxun.</p>`:''}
@@ -534,7 +536,7 @@ function table101(){
 }
 let view='';
 new MutationObserver(()=>{const a=$('app'),v=a.querySelector('.hero')?'login':a.querySelector('.board')?'table':tab;
- if(v!==view){view=v;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)a.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:150,easing:'ease-out'})}}).observe($('app'),{childList:true});
+ if(v!==view){view=v;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)a.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:400,easing:'ease-out'})}}).observe($('app'),{childList:true});
 let tab='oyun',pages={};
 // əvvəl açılmış bölmə dərhal göstərilir, məlumat arxa planda yenilənir
 function go(t){const a=$('app');if(t!==tab){if(a.firstChild&&!$('load'))pages[tab]=[...a.childNodes];if(pages[t])a.replaceChildren(...pages[t]);else a.innerHTML='<p id="load">Yüklənir…</p>'}tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('act',b.dataset.tab===t));scrollTo(0,0);refresh()}
@@ -563,4 +565,5 @@ db.auth.onAuthStateChange((_,session)=>setTimeout(async()=>{
  refresh()}));
 </script>
 <script src="/bot.js"></script>
+<script src="/yeni.js"></script>
 </body></html>
