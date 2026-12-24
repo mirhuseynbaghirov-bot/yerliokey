@@ -136,3 +136,42 @@ table=function(){_table();if(!isBot()||!$('back'))return;
  $('back').parentElement.insertAdjacentHTML('afterend',`<button id="again" class="gift">${more?'Növbəti əl':'Yenidən oyna'}</button>`);
  $('again').onclick=()=>more?deal():start(G)};
 })();
+
+// ---- mobil görünüş: tək ekran, iri daşlar, çat düymə ilə
+(()=>{
+if($('cbtn'))return;
+document.head.insertAdjacentHTML('beforeend',`<style id="mobil">
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;min-height:0!important;display:flex;flex-direction:column}
+#app{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:none}
+body:has(.board)::before,body:has(.board)::after,#app:has(.board)>p,#app:has(.rack) .score,#app:has(.board) h2::after,.board::before,.board::after{display:none}
+body:has(.board) #nav{display:none}
+#app:has(.board){display:flex;flex-direction:column;overflow:hidden;padding:4px 8px}
+#app:has(.board)>*{flex:none;margin:3px 0}
+#app:has(.board)>.row:first-child{padding-right:56px}
+#app:has(.board) h2{font-size:18px}
+#app:has(.board) .row{justify-content:center;gap:6px}
+body:has(.board) #snd{top:calc(env(safe-area-inset-top) + 4px);right:8px}
+#app>.board{flex:1;min-height:0;overflow:hidden;margin:2px 0;border-width:7px}
+.board .av{width:34px;height:34px;font-size:17px}
+.board .backs{display:none}
+#app .board .pile{min-height:50px;width:40px;margin-top:2px}
+#app .board .pile .tile,#app .mid .tile{width:32px;height:44px;font-size:18px}
+#app .melds{max-height:84px;min-height:44px;overflow-y:auto;padding:5px}
+#app .rack{margin:4px -5px 10px;padding:8px 3px 4px;gap:5px 1px}
+#app .slot{height:64px;border-bottom-width:4px}
+#app .rack .tile{height:58px;font-size:clamp(18px,5.6vw,26px);padding:5px 0 6px}
+#app .rack .tile svg{width:38%}
+#chat{position:fixed;left:0;right:0;bottom:8px;z-index:11;background:#160b1d}
+#chat:not(.open),#chat[hidden]{display:none}
+#cbtn{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 56px);z-index:13;padding:6px 10px}
+body:not(:has(.board)) #cbtn,body:has(#chat[hidden]) #cbtn{display:none}
+</style>`);
+document.body.insertAdjacentHTML('beforeend','<button id="cbtn" class="alt" aria-label="Çat">💬</button>');
+$('cbtn').onclick=()=>$('chat').classList.toggle('open');
+document.addEventListener('touchmove',e=>{
+ if(e.target.closest('#quicks'))return;
+ for(let n=e.target;n&&n!==document.body;n=n.parentElement)
+  if(n.scrollHeight>n.clientHeight+1&&/auto|scroll/.test(getComputedStyle(n).overflowY))return;
+ e.preventDefault()},{passive:false});
+})();
