@@ -211,7 +211,30 @@ dialog label{display:block;margin:10px 0;font-size:14px}dialog select,dialog inp
 #app .meld .tile.okey{box-shadow:inset 0 0 0 2px #b97a0c,0 0 8px #ffd45e}
 #app .trn{display:block;width:100%;text-align:left;margin-bottom:14px;padding:14px 16px;border-radius:20px;color:var(--ivory);border:1.5px solid var(--gold);background:var(--star),linear-gradient(120deg,#6d1f33,#451522 60%,#17305a)}
 .trn b{display:block;font:800 20px 'Noto Serif Display',serif;color:var(--champ)}.trn .time{display:block;font-size:22px;font-weight:700;margin:4px 0}.trn small{font-size:13px;opacity:.95}
-</style></head><body><main id="app"><div id="seo" class="hero"><h1>Yerli Okey</h1><p>Yerli Okey: dostlarınla onlayn okey və 101 okey oyna. Azərbaycan dilində, brauzerdə, yükləmədən. Otaq aç və dostlarını masaya çağır.</p></div></main><section id="chat" hidden><div id="log" aria-live="polite"></div><div id="quicks"></div><form id="cf"><input id="ct" maxlength="120" placeholder="Mesaj yaz" aria-label="Mesaj" autocomplete="off"><button>Göndər</button></form></section><nav id="nav" hidden><button data-tab="arena" class=""><b><svg viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M2 12c0-10 28-10 28 0v12c0 7-28 7-28 0zM6 12c0 5 20 5 20 0s-20-5-20 0zM6 24h4v-4a2 2 0 00-4 0zM14 26h4v-4a2 2 0 00-4 0zM22 24h4v-4a2 2 0 00-4 0z"/></svg></b>Arena</button><button data-tab="dost" class=""><b><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="10" r="5"/><circle cx="23" cy="11" r="4"/><path d="M2 28c0-14 18-14 18 0zM20 28c0-4-1-7-3-9 6-4 13 0 13 9z"/></svg></b>Dostlar</button><button data-tab="oyun" class="act mainbtn"><b><span class="ktile">7<i>●</i></span></b>Oyun</button><button data-tab="lider" class=""><b><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4h14v8a7 7 0 01-14 0zM5 6h3v7C5 12 4 9 5 6zM27 6h-3v7c3-1 4-4 3-7zM14 19h4v5h5v4H9v-4h5z"/></svg></b>Liderlər</button><button data-tab="profil" class=""><b><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="11" r="6"/><path d="M5 29c0-15 22-15 22 0z"/></svg></b>Profil</button></nav><div id="msg" role="status"></div>
+</style>
+<style id="fix">
+/* Otaq xanaları sıxılmasın */
+.row:has(#rn),.row:has(#fv){display:grid;grid-template-columns:1fr 1fr}
+.row:has(#rn)>*,.row:has(#fv)>*{width:100%;min-width:0}
+
+/* Seçim xanaları dizayna uyğun */
+#app select{-webkit-appearance:none;appearance:none;min-height:44px;padding:10px 34px 10px 14px;border:1px solid var(--line);border-radius:14px;color:var(--ivory);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23F5D98B' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center,#ffffff14}
+
+/* Başlıq altındakı əyri bəzək */
+h2::after,h3::after{height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+
+/* Səs düyməsi məzmunun üstündə qalmasın */
+#snd{position:absolute}
+.phead{margin-top:56px}
+
+/* Aşağıdakı boş zolaq */
+html::before{content:"";position:fixed;inset:0 0 -120px;z-index:-2;background:var(--star),radial-gradient(100% 460px at 50% 0,var(--royal),transparent),linear-gradient(var(--navy),#1c0d20 65%,var(--navy))}
+body{background:none;min-height:100lvh}
+
+/* Profildə tək qalan kart */
+.nums div:last-child{grid-column:span 2}
+</style>
+</head><body><main id="app"><div id="seo" class="hero"><h1>Yerli Okey</h1><p>Yerli Okey: dostlarınla onlayn okey və 101 okey oyna. Azərbaycan dilində, brauzerdə, yükləmədən. Otaq aç və dostlarını masaya çağır.</p></div></main><section id="chat" hidden><div id="log" aria-live="polite"></div><div id="quicks"></div><form id="cf"><input id="ct" maxlength="120" placeholder="Mesaj yaz" aria-label="Mesaj" autocomplete="off"><button>Göndər</button></form></section><nav id="nav" hidden><button data-tab="arena" class=""><b><svg viewBox="0 0 32 32" aria-hidden="true"><path fill-rule="evenodd" d="M2 12c0-10 28-10 28 0v12c0 7-28 7-28 0zM6 12c0 5 20 5 20 0s-20-5-20 0zM6 24h4v-4a2 2 0 00-4 0zM14 26h4v-4a2 2 0 00-4 0zM22 24h4v-4a2 2 0 00-4 0z"/></svg></b>Arena</button><button data-tab="dost" class=""><b><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="11" cy="10" r="5"/><circle cx="23" cy="11" r="4"/><path d="M2 28c0-14 18-14 18 0zM20 28c0-4-1-7-3-9 6-4 13 0 13 9z"/></svg></b>Dostlar</button><button data-tab="oyun" class="act mainbtn"><b><span class="ktile">7<i>●</i></span></b>Oyun</button><button data-tab="lider" class=""><b><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4h14v8a7 7 0 01-14 0zM5 6h3v7C5 12 4 9 5 6zM27 6h-3v7c3-1 4-4 3-7zM14 19h4v5h5v4H9v-4h5z"/></svg></b>Liderlər</button><button data-tab="profil" class=""><b><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="11" r="6"/><path d="M5 29c0-15 22-15 22 0z"/></svg></b>Profil</button></nav><div id="msg" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // BURANI DƏYİŞ (TUTORIAL.md, addım 3)
