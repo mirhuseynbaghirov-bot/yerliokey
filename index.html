@@ -320,7 +320,7 @@ if(/^[0-9a-f-]{36}$/i.test(inviteId||'')){try{localStorage.setItem('masa',JSON.s
 function invite(take){try{const [id,at]=JSON.parse(localStorage.getItem('masa'))||[];if(take)localStorage.removeItem('masa');return Date.now()-at<18e5?id:null}catch{return null}}
 async function follow(rid){
  const {data:r}=await db.from('rooms').select().eq('id',rid).maybeSingle();
- if(r?.players?.includes(me.id)){enter(rid);return true}
+ if(r?.players?.includes(me.id)&&!r.bots?.includes(me.id)){enter(rid);return true}
  if(!r||r.status!=='waiting'||r.players.length>=r.size){say('Bu masa artıq doludur və ya bağlanıb');return false}
  const need=r.variant==='101'?r.rules.stake:500,{data:w}=await db.from('wallets').select().maybeSingle();
  if((w?.coins||0)<need)await db.rpc('daily'); // yeni oyunçuya gündəlik hədiyyə
@@ -434,7 +434,7 @@ function table(){
  <p>Daşı sürüklə. Atmaq üçün öz yerinə burax. Götürmək üçün soldakı daşa toxun.</p>`}`;
  if(on){const k=r.id+r.turn+r.turn_at;if(k!==tkey){tkey=k;t0=Date.now()}
   document.querySelector('.board').insertAdjacentHTML('afterend',`<div class="timer"><i style="animation-delay:-${(Date.now()-t0)/1000}s"></i></div>`)}
- $('back').onclick=async()=>{await rpc('leave_room',{rid:r.id});room=null;refresh()};
+ $('back').onclick=async()=>{if(r.status==='playing'&&!confirm('Otaqdan çıxacaqsınız və pulunuz geri qaytarılmayacaq. Razısınız?'))return;await rpc('leave_room',{rid:r.id});room=null;refresh()};
  if($('inv'))$('inv').onclick=async()=>{const url=location.origin+'/?masa='+r.id;try{if(navigator.share)await navigator.share({title:'Yerli Okey',text:'Masaya gəl, okey oynayaq!',url});else{await navigator.clipboard.writeText(url);say('Link kopyalandı')}}catch{}};
  if(r.status==='waiting')return;
  document.querySelector(`[data-t="${sel}"]`)?.classList.add('sel');document.querySelector(`.rack [data-t="${newT}"]`)?.classList.add('new');
@@ -517,7 +517,7 @@ function table101(){
  <div class="row"><button id="o1" ${ready?'':'disabled'}>${g.open[s]?'Seri əlavə et':'Seri aç'}</button><button id="o2" ${ready?'':'disabled'}>${g.open[s]?'Cüt əlavə et':'Cüt aç'}</button><button id="discard" ${ready?'':'disabled'}>Daşı at</button>${mine&&g.took!=null?'<button class="alt" id="ret">Daşı geri qoy</button>':''}</div>
  <p>Perlərin arasında boş yer saxla. İşləmək və ya okeyi almaq üçün daşı seç, sonra masadakı perə toxun.</p>`:''}
  <table class="score"><tr><th>Oyunçu</th><th>Son əl</th><th>Cərimə</th><th>Cəmi</th></tr>${r.names.map((_,i)=>`<tr><td>${r.rules.teams?(i%2?'🔵 ':'🔴 '):''}${esc(r.names[i])}</td><td>${g.last?g.last.points[i]:'–'}</td><td>${g.pen[i]||'–'}</td><td><b>${g.score[i]}</b></td></tr>`).join('')}</table>`;
- $('back').onclick=async()=>{if(on&&!confirm('Çıxsan giriş qızılın yanacaq. Çıxırsan?'))return;await rpc('leave_room',{rid:r.id});room=null;refresh()};
+ $('back').onclick=async()=>{if(on&&!confirm('Otaqdan çıxacaqsınız və pulunuz geri qaytarılmayacaq. Razısınız?'))return;await rpc('leave_room',{rid:r.id});room=null;refresh()};
  if(!on)return;
  const key=r.id+g.hand+r.turn+r.turn_at;if(key!==tkey){tkey=key;t0=Date.now()}
  document.querySelector('.board').insertAdjacentHTML('afterend',`<div class="timer"><i style="animation-duration:60s!important;animation-delay:-${(Date.now()-t0)/1000}s"></i></div>`);
