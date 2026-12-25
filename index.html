@@ -292,8 +292,9 @@ async function refresh(){
  $('app').innerHTML=`<div class="lob ${tab}"><header class="bar">${u.avatar_url?`<img src="${esc(u.avatar_url)}" alt="" referrerpolicy="no-referrer">`:''}<div><b>${esc(u.full_name||'Oyunçu')}</b><small>${lvl(my).icon} ${lvl(my).title}, səviyyə ${lvl(my).n}</small><span class="xp"><i style="width:${lvl(my).pct}%"></i></span></div><strong class="gold">🪙 ${wal?.coins||0}</strong><button id="out">Çıxış</button></header>
  <button id="trn" class="trn"><b>🏆 Yerli Okey Turniri</b><span class="time" id="trn-time">${left()}</span><small id="trn-me">Yerin yoxlanılır…</small></button>
  <button id="gift" class="gift" ${wait>0?'disabled':''}>${wait>0?`🎁 Növbəti hədiyyə ${Math.floor(wait/36e5)} saat ${Math.ceil(wait%36e5/6e4)%60} dəqiqəyə`:'🎁 Gündəlik 1000 qızılını götür'}</button>
- <button id="quick" class="play"><span class="fan"><i class="c0">7</i><i class="c2">8</i><i class="c1">9</i></span><strong>Sürətli oyna</strong><small>Giriş 500 qızıl, qalib 1000 alır</small></button>
+ <button id="quick" class="play"><span class="fan"><i class="c0">7</i><i class="c2">8</i><i class="c1">9</i></span><strong>Sürətli oyna</strong><small>101 və ya klassik, botlarla</small></button>
  <button id="b101" class="soon"><b>101</b><span>101 Okey<small>Qaydaları seç, otaq aç</small></span></button>
+ <button id="bkl" class="soon"><b>★</b><span>Klassik<small>Klassik okey otağı aç</small></span></button>
  
  <div id="rooms">${server?`<h3>Açıq otaqlar</h3><div class="row"><input id="rn" maxlength="30" placeholder="Otağın adı" aria-label="Otağın adı"><input id="rp" maxlength="30" placeholder="Şifrə (istəyə bağlı)" aria-label="Şifrə" autocomplete="off"><select id="sz" aria-label="Neçə nəfərlik"><option value="4">4 nəfər</option><option value="3">3 nəfər</option><option value="2">2 nəfər</option></select><button id="mk">Otaq yarat</button></div>
  <div class="row"><select id="fv" aria-label="Oyun növü"><option value="">Bütün oyunlar</option><option value="ok">Klassik</option><option value="101">101</option></select><select id="fs" aria-label="Oyunçu sayı"><option value="0">Hamısı</option><option value="2">2 nəfərlik</option><option value="3">3 nəfərlik</option><option value="4">4 nəfərlik</option></select></div>
@@ -307,7 +308,14 @@ async function refresh(){
   $('sz').onchange=e=>{cs=+e.target.value;e.target.blur()}}
  $('b101').onclick=dlg101;
  $('trn').onclick=()=>go('lider');standing(my);
- $('quick').onclick=async()=>{await ping();enter(await rpc('quick_join'))};
+ $('quick').onclick=()=>quickPick();
+ $('bkl').onclick=()=>{const d=$('prof');
+  d.innerHTML=`<h2>Klassik okey otağı</h2><label>Otağın adı<input id="k_n" maxlength="30" placeholder="Okey masası"></label><label>Şifrə (istəsən)<input id="k_p" maxlength="20" placeholder="Ən azı 4 simvol"></label><label>Oyunçu sayı<select id="k_c"><option value="4">4 nəfər</option><option value="3">3 nəfər</option><option value="2">2 nəfər</option></select></label><p><small>Giriş 500 qızıl, qalib 1000 alır.</small></p><div class="row"><button id="k_ok">Otaq aç</button><button class="alt" id="k_x">Bağla</button></div>`;
+  $('k_x').onclick=()=>d.close();
+  $('k_ok').onclick=async e=>{e.target.disabled=true;const a={p_server:server,p_name:$('k_n').value.trim()||'Okey masası'},p=$('k_p').value,n=+$('k_c').value;
+   const id=await(p?rpc('create_private',{...a,p_pass:p}):rpc('create_room',a));
+   if(id){await sized(id,n);d.close();enter(id)}else e.target.disabled=false};
+  d.showModal()};
  if($('mk'))$('mk').onclick=async()=>{const a={p_server:server,p_name:$('rn').value.trim()||'Okey masası'},p=$('rp').value,n=cs;enter(await sized(await(p?rpc('create_private',{...a,p_pass:p}):rpc('create_room',a)),n))};
  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{server=b.dataset.s;refresh()});
  document.querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>{const id=b.dataset.j;if(!b.hasAttribute('data-l'))return enter(await rpc('join_room',{rid:id}));const p=prompt('Otağın şifrəsi');if(p)enter(await rpc('join_private',{rid:id,p_pass:p}))});
