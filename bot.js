@@ -9,21 +9,29 @@ loadLevels=async function(){if(!isBot())return _lv()};
 act=(a,t)=>isBot()?classic(0,a,t):_act(a,t);
 act101=(a,t,m)=>isBot()?play101(0,a,t,m):_act101(a,t,m);
 
-// ---- düymə və seçim pəncərəsi
-new MutationObserver(()=>{const q=$('quick');if(!q||$('bot'))return;
- q.insertAdjacentHTML('afterend','<button id="bot" class="soon"><b>🤖</b><span>Botla oyna<small>Məşq: qızıl, xal və EXP yazılmır</small></span></button>');
- $('bot').onclick=dialog}).observe($('app'),{childList:true,subtree:true});
-function dialog(){const d=$('prof'),sl=(id,t,o)=>`<label id="l_${id}">${t}<select id="${id}">${o.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select></label>`;
- d.innerHTML=`<h2>Botla oyna</h2>${sl('b_v','Nə oynamaq istəyirsən?',[['ok','Klassik okey'],['101','101 Okey']])}${sl('b_n','Neçə nəfər (sən daxil)',[[4,'4 nəfər'],[3,'3 nəfər'],[2,'2 nəfər']])}${sl('b_d','Botların səviyyəsi',[['easy','Asan'],['normal','Normal']])}${sl('b_h','Əl sayı',[[1,'1 əl'],[3,'3 əl'],[5,'5 əl']])}${sl('b_f','Qatlama',[[0,'Qatlamasız'],[1,'Qatlamalı']])}
- <p><small>Bu məşq oyunudur: qızıl, xal, EXP və qələbə sayılmır.</small></p><div class="row"><button id="b_ok">Başla</button><button class="alt" id="b_x">Bağla</button></div>`;
- const show=()=>['b_h','b_f'].forEach(i=>$('l_'+i).hidden=$('b_v').value!=='101');show();$('b_v').onchange=show;
- $('b_x').onclick=()=>d.close();
- $('b_ok').onclick=()=>{const o={v:$('b_v').value,n:+$('b_n').value,easy:$('b_d').value==='easy',hands:+$('b_h').value,fold:$('b_f').value==='1'};d.close();start(o)};
- d.showModal()}
+// ---- "Sürətli oyna" pəncərəsi: 101 və ya klassik, 4 nəfərlik masa, orta səviyyəli botlar
+document.head.insertAdjacentHTML('beforeend',`<style>
+#qp{width:min(90vw,350px);padding:24px 18px 16px;text-align:center;color:#fff1c9;background:radial-gradient(circle at 50% 0,#1d3566,#0a1230 75%);border:3px solid #d9b266;border-radius:16px;box-shadow:0 0 0 3px #7a1b2b,0 0 0 5px #d9b266,0 24px 60px #000c}
+#qp::backdrop{background:#030716d9}
+#qp h2{margin:0;font-size:22px;color:#f7e2a4}
+#qp p{margin:6px 0 16px;font-size:13px;color:#bfd3e6}
+#qp .pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#qp .pick button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:138px;padding:10px 4px;border:1px solid #f7e2a4;border-radius:12px;color:#fff1c9;font-size:13px;box-shadow:inset 0 0 0 3px #0005,inset 0 0 0 4px #d9b26699,0 4px 0 #0007}
+#qp .pick button:active{transform:translateY(3px)}
+#qp .pick b{font:900 34px 'Noto Serif Display',serif;color:#f7e2a4}
+#qp #q101{background:linear-gradient(170deg,#a52b40,#4a0d1a)}
+#qp #qok{background:linear-gradient(170deg,#148a75,#063a31)}
+#qp #qok b{font-size:24px;line-height:40px}
+#qp #qx{margin-top:14px;width:100%;background:none;border:0;color:#d9c48f}
+</style>`);
+document.body.insertAdjacentHTML('beforeend','<dialog id="qp" aria-labelledby="qp_t"><h2 id="qp_t">✦ Sürətli oyun ✦</h2><p>4 nəfərlik masa · orta səviyyəli botlar<br>Qızıl və xal yazılmır</p><div class="pick"><button id="q101"><b>101</b>101 Okey</button><button id="qok"><b>Klassik</b>Klassik okey</button></div><button id="qx">Bağla</button></dialog>');
+window.quickPick=()=>$('qp').showModal();
+$('qx').onclick=()=>$('qp').close();
+for(const [id,v] of [['q101','101'],['qok','ok']])$(id).onclick=()=>{$('qp').close();start({v,n:4,easy:false,hands:1,fold:false})};
 
 // ---- oyunun qurulması
 function start(o){G={...o,h:[],deck:[]};const n=o.n,big=o.v==='101';
- room={bot:true,variant:big?'101':'ok',name:'Botlarla məşq',size:n,players:[me.id,...Array.from({length:n-1},(_,i)=>'bot'+i)],names:[me.user_metadata?.full_name||'Sən',...Array.from({length:n-1},(_,i)=>'Bot '+(i+1))],rules:{teams:false,fold:o.fold,hands:o.hands,stake:0},turn_at:0,
+ room={bot:true,variant:big?'101':'ok',name:big?'101 Okey':'Klassik',size:n,players:[me.id,...Array.from({length:n-1},(_,i)=>'bot'+i)],names:[me.user_metadata?.full_name||'Sən',...Array.from({length:n-1},(_,i)=>'Bot '+(i+1))],rules:{teams:false,fold:o.fold,hands:o.hands,stake:0},turn_at:0,
   g101:big?{hand:0,score:Array(n).fill(0),last:null}:null};
  deal()}
 function deal(){const r=room,n=G.n,big=r.variant==='101';
