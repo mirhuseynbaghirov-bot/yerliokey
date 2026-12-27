@@ -67,3 +67,22 @@ $('res_again').onclick=async e=>{const b=e.target;b.disabled=true;
 ;(()=>{const beat=()=>{if(document.visibilityState!=='visible'||typeof me==='undefined'||!me?.id)return;
  db.rpc('goruldu',{p_oyun:room?.status==='playing'}).then(()=>{},()=>{})};
  setInterval(beat,60000);document.addEventListener('visibilitychange',beat);setTimeout(beat,5000)})();
+
+;(()=>{const _p=profile;
+profile=async function(){await _p();
+ const h=document.querySelector('#app .phead');if(!h||$('foto'))return;
+ h.insertAdjacentHTML('beforeend','<button type="button" class="alt" id="foto">📷 Şəkli dəyiş</button><input type="file" id="fotof" accept="image/*" hidden>');
+ $('foto').onclick=()=>$('fotof').click();
+ $('fotof').onchange=async e=>{const f=e.target.files[0],b=$('foto');if(!f)return;b.disabled=true;
+  const src=URL.createObjectURL(f);
+  try{const img=new Image();img.src=src;await img.decode();
+   const s=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');c.width=c.height=256;
+   c.getContext('2d').drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,256,256);
+   const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),path=`${me.id}/${Date.now()}.jpg`,bucket=db.storage.from('avatars');
+   const {error}=await bucket.upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;
+   const url=bucket.getPublicUrl(path).data.publicUrl;
+   const {data,error:err}=await db.auth.updateUser({data:{foto:url,avatar_url:url}});if(err)throw err;
+   me=data.user;say('Şəkil dəyişdi');await profile();
+  }catch(x){say('Şəkil yüklənmədi: '+x.message)}
+  finally{URL.revokeObjectURL(src);b.disabled=false}}};
+})();
