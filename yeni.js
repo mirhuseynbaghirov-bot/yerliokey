@@ -63,3 +63,7 @@ $('res_menu').onclick=menu;
 $('res_again').onclick=async e=>{const b=e.target;b.disabled=true;
  try{if(room.bot){d.close();shown=false;$('again').onclick()}else await rematch()}finally{b.disabled=false}};
 })();
+
+;(()=>{const beat=()=>{if(document.visibilityState!=='visible'||typeof me==='undefined'||!me?.id)return;
+ db.rpc('goruldu',{p_oyun:room?.status==='playing'}).then(()=>{},()=>{})};
+ setInterval(beat,60000);document.addEventListener('visibilitychange',beat);setTimeout(beat,5000)})();
