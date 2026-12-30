@@ -131,9 +131,9 @@ document.head.insertAdjacentHTML('beforeend','<link href="https://fonts.googleap
 
 function fit(){
  const w=innerWidth,h=innerHeight;
- const ky=h/2532,kx=Math.min(w/1170,ky*1.15),y=Math.min(ky,kx*1.1),s=B.style;
- s.setProperty('--kx',kx);s.setProperty('--ky',y);
- s.setProperty('--ox',(w-1170*kx)/2+'px');s.setProperty('--oy',Math.max(0,(h-2532*y)/2)+'px');
+ const s=B.style;
+ s.setProperty('--kx',w/1170);s.setProperty('--ky',h/2532);
+ s.setProperty('--ox','0px');s.setProperty('--oy','0px');
 }
 addEventListener('resize',fit);
 
